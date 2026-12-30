@@ -13,6 +13,7 @@
       "muted-foreground":  "var(--ds-color-foreground-400)",
       "brand":             "var(--ds-color-green-600)",
       "brand-foreground":  "var(--ds-color-on-900)",
+      "brand-dark":        "var(--ds-color-green-700)",
       "accent":            "var(--ds-color-frost-600)",
       "accent-foreground": "var(--ds-color-on-900)",
       "danger":            "var(--ds-color-rust-600)",

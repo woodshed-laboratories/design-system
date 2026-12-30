@@ -31,6 +31,7 @@
   --ds-color-green-200: #bcd9c8;
   --ds-color-green-400: #6da388;
   --ds-color-green-600: #2f6f4f;
+  --ds-color-green-700: #245740;
   --ds-color-green-800: #1c4a33;
   --ds-color-rust-300: #f0cdb9;
   --ds-color-rust-400: #e0a384;
@@ -105,6 +106,7 @@
   --ds-color-muted-foreground: var(--ds-color-foreground-400);
   --ds-color-brand: var(--ds-color-green-600);
   --ds-color-brand-foreground: var(--ds-color-on-900);
+  --ds-color-brand-dark: var(--ds-color-green-700);
   --ds-color-accent: var(--ds-color-frost-600);
   --ds-color-accent-foreground: var(--ds-color-on-900);
   --ds-color-danger: var(--ds-color-rust-600);
@@ -124,6 +126,7 @@
   --ds-color-muted-foreground: var(--ds-color-iron-500);
   --ds-color-brand: var(--ds-color-brass-600);
   --ds-color-brand-foreground: var(--ds-color-on-900);
+  --ds-color-brand-dark: var(--ds-color-brass-700);
   --ds-color-accent: var(--ds-color-iron-600);
   --ds-color-accent-foreground: var(--ds-color-on-900);
   --ds-color-danger: var(--ds-color-rust-600);
@@ -143,6 +146,7 @@
   --ds-color-muted-foreground: var(--ds-color-iron-500);
   --ds-color-brand: var(--ds-color-rust-600);
   --ds-color-brand-foreground: var(--ds-color-on-900);
+  --ds-color-brand-dark: var(--ds-color-rust-700);
   --ds-color-accent: var(--ds-color-brass-500);
   --ds-color-accent-foreground: var(--ds-color-iron-800);
   --ds-color-danger: var(--ds-color-rust-700);
@@ -162,6 +166,7 @@
   --ds-color-muted-foreground: var(--ds-color-foreground-400);
   --ds-color-brand: var(--ds-color-green-600);
   --ds-color-brand-foreground: var(--ds-color-on-900);
+  --ds-color-brand-dark: var(--ds-color-green-700);
   --ds-color-accent: var(--ds-color-frost-600);
   --ds-color-accent-foreground: var(--ds-color-on-900);
   --ds-color-danger: var(--ds-color-rust-600);

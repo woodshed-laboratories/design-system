@@ -21,6 +21,7 @@ export default {
         'muted-foreground': 'var(--ds-color-muted-foreground)',
         'brand': 'var(--ds-color-brand)',
         'brand-foreground': 'var(--ds-color-brand-foreground)',
+        'brand-dark': 'var(--ds-color-brand-dark)',
         'accent': 'var(--ds-color-accent)',
         'accent-foreground': 'var(--ds-color-accent-foreground)',
         'danger': 'var(--ds-color-danger)',
