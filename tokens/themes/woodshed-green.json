@@ -1,0 +1,25 @@
+{
+  "name": "woodshed-green",
+  "displayName": "Woodshed Green",
+  "description": "The default Woodshed palette. Sage green brand, frost-blue accent, warm paper canvas — the look of a tidy workbench and a calm garden. This is the de-facto theme already shipped in the website and rosemary seed.",
+  "semantic": {
+    "color": {
+      "canvas":            "var(--ds-color-canvas-100)",
+      "surface":           "var(--ds-color-surface-50)",
+      "surface-raised":    "var(--ds-color-surface-200)",
+      "border":            "var(--ds-color-border-100)",
+      "border-subtle":     "var(--ds-color-canvas-200)",
+      "foreground":        "var(--ds-color-foreground-800)",
+      "muted-foreground":  "var(--ds-color-foreground-400)",
+      "brand":             "var(--ds-color-green-600)",
+      "brand-foreground":  "var(--ds-color-on-900)",
+      "accent":            "var(--ds-color-frost-600)",
+      "accent-foreground": "var(--ds-color-on-900)",
+      "danger":            "var(--ds-color-rust-600)",
+      "danger-foreground": "var(--ds-color-on-900)",
+      "warning":           "var(--ds-color-amber-bg)",
+      "warning-foreground":"var(--ds-color-amber-600)"
+    }
+  },
+  "default": true
+}

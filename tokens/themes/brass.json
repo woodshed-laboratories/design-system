@@ -1,0 +1,24 @@
+{
+  "name": "brass",
+  "displayName": "Brass & Gunmetal",
+  "description": "A refined, patina-heavy variant: polished brass primary against deep gunmetal iron, with warm amber. The 'fine tool, well-oiled' sibling of Woodshed Green — warmer, denser, a little more formal than the sage default.",
+  "semantic": {
+    "color": {
+      "canvas":            "var(--ds-color-canvas-100)",
+      "surface":           "var(--ds-color-surface-50)",
+      "surface-raised":    "var(--ds-color-surface-300)",
+      "border":            "var(--ds-color-iron-500)",
+      "border-subtle":     "var(--ds-color-iron-400)",
+      "foreground":        "var(--ds-color-iron-800)",
+      "muted-foreground":  "var(--ds-color-iron-500)",
+      "brand":             "var(--ds-color-brass-600)",
+      "brand-foreground":  "var(--ds-color-on-900)",
+      "accent":            "var(--ds-color-iron-600)",
+      "accent-foreground": "var(--ds-color-on-900)",
+      "danger":            "var(--ds-color-rust-600)",
+      "danger-foreground": "var(--ds-color-on-900)",
+      "warning":           "var(--ds-color-amber-300)",
+      "warning-foreground":"var(--ds-color-iron-800)"
+    }
+  }
+}

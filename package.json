@@ -1,0 +1,31 @@
+{
+  "name": "@woodshed/ds",
+  "version": "0.0.1",
+  "description": "Woodshed design system — Radix Scales–inspired token pipeline (primitives → semantic scales) compiled per target: static CSS, a Tailwind preset, and a typed JS token object.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "private": true,
+  "files": [
+    "dist/",
+    "tokens/",
+    "bin/",
+    "README.md"
+  ],
+  "exports": {
+    ".": "./README.md",
+    "./css/tokens.css": "./dist/css/tokens.css",
+    "./tailwind/preset": "./dist/tailwind/preset.js",
+    "./tailwind/preset.js": "./dist/tailwind/preset.js",
+    "./js/tokens": "./dist/js/tokens.ts",
+    "./js/tokens.ts": "./dist/js/tokens.ts"
+  },
+  "main": "./dist/js/tokens.ts",
+  "scripts": {
+    "build": "node bin/build.mjs",
+    "clean": "rm -rf dist",
+    "prepublishOnly": "npm run build"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

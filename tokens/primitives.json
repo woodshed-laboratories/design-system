@@ -1,0 +1,125 @@
+{
+  "$comment": "Raw, semantic-free values. Sourced from the duplicated woodshed seed (rosemary lib/theme.js + website index.html :root), then extended to the Radix/semantic palette. Themes reference these via var(--ds-<group>-<token>).",
+
+  "color": {
+    "canvas-50":  "#fafbfa",
+    "canvas-100": "#f6f8f5",
+    "canvas-200": "#e2e8dd",
+    "canvas-300": "#c9d2c5",
+
+    "surface-50":  "#ffffff",
+    "surface-100": "#fbfcfb",
+    "surface-200": "#f1f4ef",
+    "surface-300": "#e7ece4",
+
+    "border-100": "#e2e8dd",
+    "border-200": "#c9d2c5",
+    "border-300": "#a8b4a3",
+
+    "foreground-400": "#6b7d72",
+    "foreground-500": "#4b5b51",
+    "foreground-600": "#313f37",
+    "foreground-700": "#26332b",
+    "foreground-800": "#1c2b23",
+    "foreground-900": "#101a14",
+
+    "on-900": "#ffffff",
+    "on-800": "#f4f7f3",
+
+    "frost-300": "#cfe0f2",
+    "frost-400": "#9dc0e8",
+    "frost-500": "#6aa2dd",
+    "frost-600": "#3f7fbf",
+    "frost-700": "#316aa3",
+    "frost-800": "#26527f",
+
+    "green-50":  "#f0f7f3",
+    "green-100": "#dcece4",
+    "green-200": "#bcd9c8",
+    "green-400": "#6da388",
+    "green-600": "#2f6f4f",
+    "green-800": "#1c4a33",
+
+    "rust-300": "#f0cdb9",
+    "rust-400": "#e0a384",
+    "rust-500": "#d07d54",
+    "rust-600": "#c0522f",
+    "rust-700": "#9e4226",
+    "rust-800": "#7c341d",
+
+    "amber-300": "#f6d89f",
+    "amber-400": "#e6b365",
+    "amber-500": "#cf9238",
+    "amber-600": "#8a5a1a",
+    "amber-bg":  "#fdf3e7",
+
+    "brass-300": "#ecd9a8",
+    "brass-400": "#d8b877",
+    "brass-500": "#c49a3f",
+    "brass-600": "#a37d28",
+    "brass-700": "#7e6018",
+
+    "iron-300": "#b9c0c4",
+    "iron-400": "#8b939a",
+    "iron-500": "#5f676d",
+    "iron-600": "#40474d",
+    "iron-700": "#2c3236",
+    "iron-800": "#1f2427"
+  },
+
+  "radius": {
+    "xs": "6px",
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "24px",
+    "full": "9999px"
+  },
+
+  "spacing": {
+    "2xs": "4px",
+    "xs": "8px",
+    "sm": "12px",
+    "md": "16px",
+    "lg": "24px",
+    "xl": "32px",
+    "2xl": "48px"
+  },
+
+  "font": {
+    "sans": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+    "mono": "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
+    "serif": "Georgia, 'Times New Roman', serif",
+    "size-xs": "12px",
+    "size-sm": "14px",
+    "size-md": "16px",
+    "size-lg": "18px",
+    "size-xl": "22px",
+    "size-2xl": "30px",
+    "size-3xl": "40px",
+    "weight-regular": "400",
+    "weight-medium": "500",
+    "weight-semibold": "600",
+    "weight-bold": "700"
+  },
+
+  "elevation": {
+    "sm": "0 1px 2px rgba(28, 43, 35, 0.06)",
+    "md": "0 4px 12px rgba(28, 43, 35, 0.10)",
+    "lg": "0 12px 32px rgba(28, 43, 35, 0.14)"
+  },
+
+  "motion": {
+    "fast": "120ms ease",
+    "normal": "200ms ease",
+    "slow": "320ms ease"
+  },
+
+  "zindex": {
+    "base": "0",
+    "raised": "10",
+    "overlay": "50",
+    "modal": "100",
+    "toast": "200"
+  }
+}

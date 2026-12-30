@@ -1,0 +1,4 @@
+# @woodshed/ds — no runtime deps, but keep the workspace clean
+node_modules/
+*.log
+.DS_Store

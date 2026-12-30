@@ -1,0 +1,24 @@
+{
+  "name": "rust",
+  "displayName": "Rust & Verdigris",
+  "description": "A weathered, oxidized-iron variant: aged copper/brass verdigris, rust oxide, gunmetal iron and warm paper. The 'workshop in the rain' sibling of Woodshed Green — same structure, a different patina.",
+  "semantic": {
+    "color": {
+      "canvas":            "var(--ds-color-canvas-100)",
+      "surface":           "var(--ds-color-surface-50)",
+      "surface-raised":    "var(--ds-color-surface-200)",
+      "border":            "var(--ds-color-iron-400)",
+      "border-subtle":     "var(--ds-color-iron-300)",
+      "foreground":        "var(--ds-color-iron-800)",
+      "muted-foreground":  "var(--ds-color-iron-500)",
+      "brand":             "var(--ds-color-rust-600)",
+      "brand-foreground":  "var(--ds-color-on-900)",
+      "accent":            "var(--ds-color-brass-500)",
+      "accent-foreground": "var(--ds-color-iron-800)",
+      "danger":            "var(--ds-color-rust-700)",
+      "danger-foreground": "var(--ds-color-on-900)",
+      "warning":           "var(--ds-color-brass-300)",
+      "warning-foreground":"var(--ds-color-iron-800)"
+    }
+  }
+}
