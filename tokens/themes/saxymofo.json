@@ -1,0 +1,25 @@
+{
+  "name": "saxymofo",
+  "displayName": "SaxyMofo",
+  "description": "The night-jazz variant from saxymofo.dev: a dark, warm room — deep ink canvas, cream text, a polished-gold brand (links/CTAs), and a plum accent. The 'after-hours in a Twin Cities jazz club' sibling of Woodshed Green. Dark surface, so text on brand/accent is dark ink, not on-900.",
+  "semantic": {
+    "color": {
+      "canvas":            "var(--ds-color-ink-700)",
+      "surface":           "var(--ds-color-ink-500)",
+      "surface-raised":    "var(--ds-color-ink-400)",
+      "border":            "var(--ds-color-ink-200)",
+      "border-subtle":     "var(--ds-color-ink-300)",
+      "foreground":        "var(--ds-color-cream-300)",
+      "muted-foreground":  "var(--ds-color-smoke-400)",
+      "brand":             "var(--ds-color-gold-600)",
+      "brand-foreground":  "var(--ds-color-ink-700)",
+      "brand-dark":        "var(--ds-color-gold-700)",
+      "accent":            "var(--ds-color-plum-500)",
+      "accent-foreground": "var(--ds-color-ink-700)",
+      "danger":            "var(--ds-color-rust-600)",
+      "danger-foreground": "var(--ds-color-on-900)",
+      "warning":           "var(--ds-color-amber-300)",
+      "warning-foreground":"var(--ds-color-ink-700)"
+    }
+  }
+}

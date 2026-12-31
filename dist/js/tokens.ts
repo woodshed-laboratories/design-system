@@ -59,7 +59,30 @@ export const primitiveTokens = {
     "iron-500": "#5f676d",
     "iron-600": "#40474d",
     "iron-700": "#2c3236",
-    "iron-800": "#1f2427"
+    "iron-800": "#1f2427",
+    "ink-100": "#3a3e48",
+    "ink-200": "#2c2f38",
+    "ink-300": "#24272e",
+    "ink-400": "#1c1e23",
+    "ink-500": "#1b1d23",
+    "ink-600": "#15171b",
+    "ink-700": "#121317",
+    "smoke-100": "#e7e9ee",
+    "smoke-200": "#cfd2da",
+    "smoke-300": "#b7bcc5",
+    "smoke-400": "#a7abb6",
+    "smoke-500": "#868b96",
+    "cream-100": "#fff8ee",
+    "cream-200": "#f7f0e3",
+    "cream-300": "#f2ece1",
+    "cream-400": "#e8dcc8",
+    "plum-400": "#d29cbb",
+    "plum-500": "#c47aa8",
+    "plum-600": "#a85f8b",
+    "gold-400": "#f0c96f",
+    "gold-500": "#e3b458",
+    "gold-600": "#d6ac57",
+    "gold-700": "#b8914a"
   },
   "radius": {
     "xs": "6px",
@@ -194,6 +217,31 @@ export const themes: Theme[] = [
         "danger-foreground": "var(--ds-color-on-900)",
         "warning": "var(--ds-color-brass-300)",
         "warning-foreground": "var(--ds-color-iron-800)"
+      }
+    }
+  },
+  {
+    "name": "saxymofo",
+    "displayName": "SaxyMofo",
+    "description": "The night-jazz variant from saxymofo.dev: a dark, warm room — deep ink canvas, cream text, a polished-gold brand (links/CTAs), and a plum accent. The 'after-hours in a Twin Cities jazz club' sibling of Woodshed Green. Dark surface, so text on brand/accent is dark ink, not on-900.",
+    "semantic": {
+      "color": {
+        "canvas": "var(--ds-color-ink-700)",
+        "surface": "var(--ds-color-ink-500)",
+        "surface-raised": "var(--ds-color-ink-400)",
+        "border": "var(--ds-color-ink-200)",
+        "border-subtle": "var(--ds-color-ink-300)",
+        "foreground": "var(--ds-color-cream-300)",
+        "muted-foreground": "var(--ds-color-smoke-400)",
+        "brand": "var(--ds-color-gold-600)",
+        "brand-foreground": "var(--ds-color-ink-700)",
+        "brand-dark": "var(--ds-color-gold-700)",
+        "accent": "var(--ds-color-plum-500)",
+        "accent-foreground": "var(--ds-color-ink-700)",
+        "danger": "var(--ds-color-rust-600)",
+        "danger-foreground": "var(--ds-color-on-900)",
+        "warning": "var(--ds-color-amber-300)",
+        "warning-foreground": "var(--ds-color-ink-700)"
       }
     }
   },

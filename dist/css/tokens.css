@@ -55,6 +55,29 @@
   --ds-color-iron-600: #40474d;
   --ds-color-iron-700: #2c3236;
   --ds-color-iron-800: #1f2427;
+  --ds-color-ink-100: #3a3e48;
+  --ds-color-ink-200: #2c2f38;
+  --ds-color-ink-300: #24272e;
+  --ds-color-ink-400: #1c1e23;
+  --ds-color-ink-500: #1b1d23;
+  --ds-color-ink-600: #15171b;
+  --ds-color-ink-700: #121317;
+  --ds-color-smoke-100: #e7e9ee;
+  --ds-color-smoke-200: #cfd2da;
+  --ds-color-smoke-300: #b7bcc5;
+  --ds-color-smoke-400: #a7abb6;
+  --ds-color-smoke-500: #868b96;
+  --ds-color-cream-100: #fff8ee;
+  --ds-color-cream-200: #f7f0e3;
+  --ds-color-cream-300: #f2ece1;
+  --ds-color-cream-400: #e8dcc8;
+  --ds-color-plum-400: #d29cbb;
+  --ds-color-plum-500: #c47aa8;
+  --ds-color-plum-600: #a85f8b;
+  --ds-color-gold-400: #f0c96f;
+  --ds-color-gold-500: #e3b458;
+  --ds-color-gold-600: #d6ac57;
+  --ds-color-gold-700: #b8914a;
   --ds-radius-xs: 6px;
   --ds-radius-sm: 8px;
   --ds-radius-md: 12px;
@@ -153,6 +176,26 @@
   --ds-color-danger-foreground: var(--ds-color-on-900);
   --ds-color-warning: var(--ds-color-brass-300);
   --ds-color-warning-foreground: var(--ds-color-iron-800);
+}
+
+/* Theme: saxymofo — SaxyMofo */
+[data-theme='saxymofo'] {
+  --ds-color-canvas: var(--ds-color-ink-700);
+  --ds-color-surface: var(--ds-color-ink-500);
+  --ds-color-surface-raised: var(--ds-color-ink-400);
+  --ds-color-border: var(--ds-color-ink-200);
+  --ds-color-border-subtle: var(--ds-color-ink-300);
+  --ds-color-foreground: var(--ds-color-cream-300);
+  --ds-color-muted-foreground: var(--ds-color-smoke-400);
+  --ds-color-brand: var(--ds-color-gold-600);
+  --ds-color-brand-foreground: var(--ds-color-ink-700);
+  --ds-color-brand-dark: var(--ds-color-gold-700);
+  --ds-color-accent: var(--ds-color-plum-500);
+  --ds-color-accent-foreground: var(--ds-color-ink-700);
+  --ds-color-danger: var(--ds-color-rust-600);
+  --ds-color-danger-foreground: var(--ds-color-on-900);
+  --ds-color-warning: var(--ds-color-amber-300);
+  --ds-color-warning-foreground: var(--ds-color-ink-700);
 }
 
 /* Theme: woodshed-green — Woodshed Green */
