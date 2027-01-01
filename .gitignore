@@ -2,3 +2,7 @@
 node_modules/
 *.log
 .DS_Store
+
+# generated artifacts — reproduce with `node bin/showcase.mjs` / `npm run build-storybook`
+showcase/
+storybook-static/
