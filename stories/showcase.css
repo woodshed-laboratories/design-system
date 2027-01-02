@@ -68,9 +68,9 @@ h2 {
 /* buttons */
 .btn {
   display: inline-block;
-  /* UA reset (DESIGN_PRINCIPLES §3): a native <button> carries its own font,
-     appearance and line-height; inherit so the control renders like the
-     surrounding type instead of the UA default. */
+  /* UA reset (DESIGN_PRINCIPLES §3, native-platform primitives): a native <button>
+     carries its own font, appearance and line-height; inherit so the control
+     renders like the surrounding type instead of the UA default. */
   font-family: inherit;
   line-height: inherit;
   appearance: none;
@@ -132,8 +132,8 @@ h2 {
   color: var(--ds-color-foreground);
   border: 1px solid var(--ds-color-border);
 }
-.contract-banner.fail { background: var(--ds-color-danger); color: var(--ds-color-danger-foreground); }
-.contract-table { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--ds-spacing-sm); }
+.contract-banner.fail { background: var(--ds-color-danger); color: var(--ds-color-danger-foreground); border: 1px solid var(--ds-color-danger); }
+.contract-table { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--ds-spacing-sm); }
 .contract-row {
   display: flex;
   justify-content: space-between;

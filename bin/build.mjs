@@ -251,7 +251,7 @@ if (contrast.failures.length) {
   process.exit(1);
 }
 console.log(
-  `  contrast: ${contrast.results.length} pairs pass AA · ${contrast.advisory.length} advisory UI warning(s)`
+  `  contrast: ${contrast.results.length} pairs checked · ${contrast.failures.length} text breach(es) · ${contrast.advisory.length} advisory`
 );
 
 // (c) only once parity + contrast pass do we touch the filesystem.

@@ -70,13 +70,18 @@ export const Count = {
     for (const r of rows) {
       const cell = document.createElement("div");
       cell.className = "contract-row" + (r.ok ? "" : " fail");
-      cell.innerHTML =
-        `<span class="k">${r.name}</span>` +
-        `<span class="v">${r.n}${r.ok ? "" : " ✗"}</span>`;
+      // textContent, not innerHTML: theme names come from repo JSON (no markup),
+      // but keep the contract table free of any HTML-injection surface.
+      const k = document.createElement("span");
+      k.className = "k";
+      k.textContent = r.name;
+      const v = document.createElement("span");
+      v.className = "v";
+      v.textContent = `${r.n}${r.ok ? "" : " ✗"}`;
+      cell.append(k, v);
       table.append(cell);
     }
     wrap.append(banner, table);
-    document.body.append(wrap);
     return wrap;
   },
 };
