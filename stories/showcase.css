@@ -1,0 +1,77 @@
+/* @woodshed/ds — shared component + section styles for Storybook stories.
+ *
+ * Extracted verbatim from bin/showcase.mjs's inline layout block so the
+ * screenshot pipeline and the live Storybook render the same components the same
+ * way. Every color is a --ds-color-* / --ds-elevation-* var, so a story re-themes
+ * the moment the Theme toolbar (or ?theme=) flips data-theme on <html>. */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--ds-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* section headings */
+.sb-meta {
+  font-size: 12px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ds-color-muted-foreground);
+  margin: 0 0 12px;
+}
+h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  color: var(--ds-color-muted-foreground);
+  margin: 24px 0 12px;
+  border-bottom: 1px solid var(--ds-color-border-subtle);
+  padding-bottom: 8px;
+}
+
+/* semantic palette grid */
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.cell { display: flex; flex-direction: column; gap: 6px; }
+.sw { height: 52px; border-radius: 8px; border: 1px solid var(--ds-color-border-subtle); }
+.cap { display: flex; justify-content: space-between; font-size: 11px; color: var(--ds-color-muted-foreground); }
+.cap .k { font-weight: 600; color: var(--ds-color-foreground); }
+
+/* cards */
+.card {
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-border);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: var(--ds-elevation-1);
+}
+.card.raised { background: var(--ds-color-surface-raised); }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0 0 14px; color: var(--ds-color-muted-foreground); font-size: 13.5px; line-height: 1.55; }
+
+/* buttons */
+.btn { display: inline-block; padding: 9px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; border: 1px solid transparent; cursor: pointer; }
+.btn-primary { background: var(--ds-color-brand); color: var(--ds-color-brand-foreground); }
+.btn-accent { background: var(--ds-color-accent); color: var(--ds-color-accent-foreground); }
+.btn-ghost { background: var(--ds-color-surface-raised); color: var(--ds-color-foreground); border-color: var(--ds-color-border); }
+.btn-danger { background: var(--ds-color-danger); color: var(--ds-color-danger-foreground); }
+
+/* link */
+.link { color: var(--ds-color-brand); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* callouts */
+.callout { border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--ds-color-foreground); background: var(--ds-color-surface-raised); }
+.callout-warning { border: 1px solid var(--ds-color-warning); }
+.callout-danger { border: 1px solid var(--ds-color-danger); }
+
+/* layout helpers */
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.demo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.mt { margin-top: 14px; }
+
+/* color ramps */
+.ramps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 36px; }
+.ramp { display: flex; align-items: center; gap: 12px; }
+.ramp .name { width: 96px; flex: none; font-size: 12px; color: var(--ds-color-muted-foreground); }
+.ramp .strip { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--ds-color-border-subtle); flex: 1; }
+.ramp .chip { flex: 1; }

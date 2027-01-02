@@ -30,7 +30,8 @@ a monorepo.
 What we *do* take from Radix Scales: the **pattern and vocabulary** — a primitive
 color ramp feeding semantic aliases (`brand`, `accent`, `canvas`, `surface`,
 `muted-foreground`, `danger`, `warning`, …), themed through CSS custom properties on
-`:root` (default) and a scoped selector (override), with 12-step scale naming.
+`:root` (default) and a scoped selector (override), with primitive-ramp-to-
+semantic-alias naming.
 `@radix-ui/colors` can be layered in later for any standard hue if we want it.
 
 ---
@@ -56,15 +57,20 @@ hand-edited. Re-run `npm run build` after changing a token.
 
 ### Source files
 
-- **`tokens/primitives.json`** — the raw palette. A `color` block of named ramps
-  (`canvas`, `surface`, `border`, `foreground`, `on`, `frost`, `green`, `rust`,
-  `amber`, `brass`, `iron`) plus the shared non-color scales: `radius`, `spacing`,
-  `font`, `elevation`, `motion`, `zindex`. A top-level `$comment` string documents
-  the file and is skipped by the compiler.
-- **`tokens/themes/*.json`** — one file per theme. Each maps the **semantic color
-  vocabulary** to `var(--ds-color-<ramp>-<step>)` references. `woodshed-green` is
-  the default (`"default": true`); `rust` and `brass` are variants. A theme carries
-  **`semantic.color` only** — it does not re-declare radius/spacing/font/…/zindex.
+- **`tokens/primitives.json`** — the raw palette. A `color` block of **16 named
+  ramps** — `canvas`, `surface`, `border`, `foreground`, `on`, `frost`, `ink`,
+  `smoke`, `cream`, `green`, `rust`, `amber`, `brass`, `gold`, `iron`, `plum` —
+  plus the shared non-color scales: `radius`, `spacing`, `font`, `elevation`,
+  `motion`, `zindex`. Ramps are **flat keys** (`foreground-400`, `green-500`),
+  grouped by the prefix before the first `-`; each ramp carries its own step count,
+  there is no fixed 12-step grid. A top-level `$comment` string documents the file
+  and is skipped by the compiler.
+- **`tokens/themes/*.json`** — one file per theme, **auto-discovered** by the
+  compiler and the Storybook toolbar (a new theme is a file drop, no config).
+  Each maps the **semantic color vocabulary** to `var(--ds-color-<ramp>-<step>)`
+  references. `woodshed-green` is the default (`"default": true`); `rust`, `brass`
+  and `saxymofo` are variants. A theme carries **`semantic.color` only** — it does
+  not re-declare radius/spacing/font/…/zindex.
 
 ---
 
@@ -93,10 +99,10 @@ this in the compiler so a theme can't accidentally shadow a shared primitive.
 | `border` | `border-100` | strong divider |
 | `border-subtle` | `canvas-200` | faint divider |
 | `foreground` | `foreground-800` | primary text |
-| `muted-foreground` | `foreground-400` | secondary text |
+| `muted-foreground` | `foreground-500` | secondary text |
 | `brand` | `green-600` | primary action |
 | `brand-foreground` | `on-900` | text on brand |
-| `accent` | `frost-600` | secondary highlight |
+| `accent` | `frost-700` | secondary highlight |
 | `accent-foreground` | `on-900` | text on accent |
 | `danger` | `rust-600` | destructive / urgent |
 | `danger-foreground` | `on-900` | text on danger |
@@ -218,18 +224,61 @@ add that ramp to `tokens/primitives.json` first, then reference it from the them
 ## Evidence & verification
 
 Per the workspace PR workflow, a theme PR is not "done" until it carries evidence.
-Theme variants (`rust`, `brass`) ship a **component-showcase screenshot** of the new
-palette. Static showcases are rendered with a lightweight top-level headless browser
-(local only — the expensive part of the pipeline); rosemary's recorder stays paused.
+Every theme — `rust`, `brass`, `saxymofo`, plus the default `woodshed-green` — ships
+component-showcase screenshots. They are built from a Storybook static export
+(`storybook-static/`) and captured with a top-level headless browser (local only —
+the expensive part of the pipeline). `showcase/` and `storybook-static/` are
+gitignored and regenerated; the resulting PNGs live in `evidence/storybook/`.
+Rosemary's recorder stays paused.
+
+---
+
+## Storybook
+
+Storybook 11 (`@storybook/html-vite`, dev on `:6006`) lives in `.storybook/` +
+`stories/`. It renders the **real compiled `dist/css/tokens.css`** — not a mock —
+so what you see is what the package ships. `showcase/` and `storybook-static/` are
+gitignored build artifacts: regenerate, never hand-edit.
+
+```bash
+npm run storybook        # dev server on :6006
+npm run build-storybook  # → storybook-static/ (static export for evidence capture)
+```
+
+The **theme toolbar auto-discovers** every `tokens/themes/*.json`, so adding a
+theme shows up in the toolbar with no config. A `?theme=<name>` query param forces
+a theme for headless capture. Stories cover every component × variant, the 16
+primitive ramps (77 chips), and the 16 semantic keys rendered live per theme;
+evidence PNGs live in `evidence/storybook/`.
+
+---
+
+## Contrast gate (WCAG AA, at build time)
+
+`bin/contrast.mjs` is a dependency-free checker (DESIGN_PRINCIPLES §1 / §4). It
+resolves every auto-discovered theme's semantic `color` pairs against
+`primitives.json` and asserts WCAG AA:
+
+- **Text pairs** — `foreground` / `muted-foreground` on `canvas` / `surface`, and
+  every `*-foreground` on its solid `brand` / `accent` / `danger` / `warning` fill —
+  must clear **4.5 : 1**. A breach is a **hard failure** (non-zero exit).
+- **UI / border pairs** — `border` / `border-subtle` / `accent` on the canvas —
+  must clear **3 : 1**, **advisory only**: hairline borders are decorative, not text.
+
+It runs on every `npm run build` (a text breach aborts the build), as the `contrast`
+/ `test` scripts, and is wired into `prepublishOnly` so a non-compliant theme can't
+be published. Today all four themes pass with **0 text breaches**; a few hairline
+`border` / `accent` pairs fall in the 3–4.5 band and surface as advisory warnings.
 
 ---
 
 ## Build & verify
 
 ```bash
-npm run build      # node bin/build.mjs → regenerates dist/
-npm run clean      # rm -rf dist
-node bin/build.mjs # one-off
+npm run build        # node bin/build.mjs → regenerates dist/ (+ contrast gate)
+npm run clean        # rm -rf dist
+npm run contrast     # node bin/contrast.mjs --check   (alias: npm test)
+npm run prepublishOnly   # build + contrast — the publish guard
 ```
 
 The compiler is pure Node, no dependencies, `node >= 18`. It:
@@ -237,19 +286,23 @@ The compiler is pure Node, no dependencies, `node >= 18`. It:
 - emits the default theme on `:root` and each variant under `[data-theme='…']`,
 - re-points `radius`/`spacing` in the Tailwind preset to the shared primitive scales,
 - projects each theme to its **color-only** surface for the TS target,
-- strips `$`-prefixed meta keys from `primitiveTokens`.
+- strips `$`-prefixed meta keys from `primitiveTokens`,
+- then runs the **contrast gate** and exits non-zero on any text breach.
+
+`package.json` also declares `"sideEffects": ["**/*.css"]`, so a bundler can
+tree-shake the JS token object while always keeping the CSS side-effect imports.
 
 ---
 
 ## Status & roadmap
 
-- **Done.** Scaffold: `primitives.json` + three themes + the three-target compiler +
-  this README + `package.json`. Default theme = **Woodshed Green** (sage brand
-  `#2f6f4f`, frost-blue accent `#3f7fbf`) — the de-facto seed already shipped in the
-  website and rosemary.
+- **Done.** Scaffold: `primitives.json` + **four** themes (`woodshed-green`
+  default, plus `rust`, `brass`, `saxymofo`) + the three-target compiler + the
+  build-time contrast gate + Storybook + this README + `package.json`. Default
+  theme = **Woodshed Green** (sage brand, frost-blue accent) — the de-facto seed
+  already shipped in the website and rosemary.
 - **Next.** Wire the website as the first consumer (swap its inline `:root` for
-  `dist/css/tokens.css`); author the `rust` and `brass` variant PRs with showcase
-  screenshots.
+  `dist/css/tokens.css`), then layer the Tailwind preset into `date-night`.
 - **Later, separate phase.** Add NativeWind to `rosemary` and re-export its
   `lib/theme.js` through `@woodshed/ds/js/tokens`; migrate hardcoded colors. Then
   `date-night` (Next.js) adopts the Tailwind preset; `sourdough` (greenfield) adopts

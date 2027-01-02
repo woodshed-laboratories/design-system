@@ -75,19 +75,31 @@ for (const [k, v] of Object.entries(prim.color || {})) {
   if (typeof v === "string") flat[k] = v;
   else for (const [s, h] of Object.entries(v)) flat[`${k}-${s}`] = h;
 }
-// the raw ramps we render as strips: object ramps in source order, plus a
-// synthesized "on" ramp from the top-level on-* foreground tokens.
-const ramps = [
-  ...Object.entries(prim.color || {})
-    .filter(([, v]) => v && typeof v === "object")
-    .map(([name, steps]) => ({ name, steps: Object.entries(steps) })),
-  {
-    name: "on",
-    steps: Object.entries(prim.color || {})
-      .filter(([k]) => /^on-\d+$/.test(k))
-      .map(([k, v]) => [k.slice("on-".length), v]),
-  },
-];
+// primitives.json's color map is FLAT ("foreground-400" → hex), not object ramps,
+// so group by the prefix before the first "-" (green-50, rust-500, on-900 → the
+// "on" ramp). Within a ramp, steps sort by numeric suffix; non-numeric suffixes
+// (e.g. amber-bg) sort last. Same logic as stories/_lib.js groupRamps.
+function groupRamps(color) {
+  const byPrefix = new Map();
+  for (const [key, hex] of Object.entries(color || {})) {
+    const at = key.indexOf("-");
+    const prefix = at === -1 ? key : key.slice(0, at);
+    const suffix = at === -1 ? "" : key.slice(at + 1);
+    if (!byPrefix.has(prefix)) byPrefix.set(prefix, []);
+    byPrefix.get(prefix).push([suffix, hex]);
+  }
+  const bySuffix = (a, b) => {
+    const na = Number(a[0]);
+    const nb = Number(b[0]);
+    if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+    return String(a[0]).localeCompare(String(b[0]));
+  };
+  return [...byPrefix.entries()].map(([name, steps]) => ({
+    name,
+    steps: [...steps].sort(bySuffix),
+  }));
+}
+const ramps = groupRamps(prim.color);
 
 // the fixed 16-key semantic color surface (order = build.mjs's defaultTheme
 // semantic.color order). primitives.json has no semantic block — the key set lives

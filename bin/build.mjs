@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
+import { checkContrast } from "./contrast.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -221,4 +222,21 @@ console.log(`@woodshed/ds build — ${themes.length} theme(s), default=${default
 write("css/tokens.css", buildCss());
 write("tailwind/preset.js", buildTailwindPreset());
 write("js/tokens.ts", buildTs());
+
+// WCAG AA contrast gate (DESIGN_PRINCIPLES §1.2 / §4): a theme whose text pairs
+// fall below 4.5:1 fails the build, so a bad token pair is caught here and at
+// prepublish — not at runtime. UI/border pairs are advisory (hairline borders
+// are decorative), so they warn but do not fail the build.
+const contrast = checkContrast(themes, primitives);
+if (contrast.failures.length) {
+  console.error(`\ncontrast: ${contrast.failures.length} AA text-legibility breach(es):`);
+  for (const f of contrast.failures)
+    console.error(`  FAIL ${f.theme}: ${f.fg} on ${f.bg} = ${f.ratio.toFixed(2)}:1 (min ${f.min}:1)`);
+  if (contrast.advisory.length)
+    console.error(`  (${contrast.advisory.length} advisory UI/border warning(s) — not gate-failing)`);
+  process.exit(1);
+}
+console.log(
+  `  contrast: ${contrast.results.length} pairs pass AA · ${contrast.advisory.length} advisory UI warning(s)`
+);
 console.log("done.");
