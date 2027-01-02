@@ -8,9 +8,17 @@
 //   * a low-contrast border  → advisory only (UI pairs never break the gate)
 //   * an unresolved ref      → null ratio, and it fails its text pair
 //   * checkParity            → a theme off the 16-key contract is flagged
+//   * real shipped themes    → checkParity + checkContrast over tokens/themes/*.json
+//
+// The last test runs the gate over the real theme files (the same path `npm
+// test` runs via `contrast.mjs --check`), so a theme that drifts is caught by the
+// suite itself, not only the CLI.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join, resolve } from "node:path";
 import { checkContrast, checkParity, SEMANTIC_KEYS } from "./contrast.mjs";
 
 // Every semantic key set to a high-contrast default so the baseline passes;
@@ -43,7 +51,8 @@ test("a fully-legible theme passes the gate", () => {
   const { ok, failures, results } = checkContrast([mkTheme()], primitives);
   assert.equal(ok, true);
   assert.equal(failures.length, 0);
-  assert.ok(results.length >= 13, "expected 10 text + 3 ui pairs at least");
+  // 13 hard text pairs + 9 advisory UI pairs per theme (see TEXT_PAIRS / UI_PAIRS).
+  assert.ok(results.length >= 22, "expected 13 text + 9 ui pairs per theme");
 });
 
 test("a sub-4.5:1 text pair is a hard failure", () => {
@@ -87,4 +96,24 @@ test("checkParity flags a theme off the 16-key contract", () => {
 test("SEMANTIC_KEYS is the 16-key contract", () => {
   assert.equal(SEMANTIC_KEYS.length, 16);
   assert.equal(new Set(SEMANTIC_KEYS).size, 16, "keys must be distinct");
+});
+
+// Run the gate over the REAL shipped themes (the same code path `npm test` runs
+// via `contrast.mjs --check`), so a theme that drifts off contract or below AA is
+// caught by the suite itself, not only the CLI.
+test("the real shipped themes pass parity + contrast", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const root = resolve(here, "..");
+  const primitives = JSON.parse(readFileSync(join(root, "tokens/primitives.json"), "utf8"));
+  const files = readdirSync(join(root, "tokens/themes"))
+    .filter((f) => f.endsWith(".json"))
+    .sort();
+  assert.ok(files.length >= 4, `expected the shipped themes, found ${files.length}`);
+  const themes = files.map((f) =>
+    JSON.parse(readFileSync(join(root, `tokens/themes/${f}`), "utf8")),
+  );
+  const parity = checkParity(themes);
+  assert.equal(parity.ok, true, `parity: ${JSON.stringify(parity.violations)}`);
+  const { ok, failures } = checkContrast(themes, primitives);
+  assert.equal(ok, true, `contrast: ${JSON.stringify(failures)}`);
 });

@@ -6,9 +6,9 @@
  * the moment the Theme toolbar (or ?theme=) flips data-theme on <html>.
  *
  * Zero hardcoded VALUES (DESIGN_PRINCIPLES §1): every padding / gap / margin /
- * border-radius / font-size below is a --ds-spacing-* / --ds-radius-* /
- * --ds-font-size-* token var, so the layout rides the published scale and can't
- * drift from it.
+ * border-radius / font-size / font-weight below is a --ds-spacing-* / --ds-radius-*
+ * / --ds-font-size-* / --ds-font-weight-* token var, so the layout rides the
+ * published scale and can't drift from it.
  *
  * Two documented exceptions (see §1 "Fixed dimensions & line widths"):
  *   1. line widths (border / box-shadow / outline widths) have no token yet —
@@ -51,7 +51,7 @@ h2 {
 .cell { display: flex; flex-direction: column; gap: var(--ds-spacing-xs); }
 .sw { height: 52px; border-radius: var(--ds-radius-sm); border: 1px solid var(--ds-color-border-subtle); } /* 52px swatch height: fixed dim, literal */
 .cap { display: flex; justify-content: space-between; font-size: var(--ds-font-size-xs); color: var(--ds-color-muted-foreground); }
-.cap .k { font-weight: 600; color: var(--ds-color-foreground); }
+.cap .k { font-weight: var(--ds-font-weight-semibold); color: var(--ds-color-foreground); }
 
 /* cards */
 .card {
@@ -68,10 +68,17 @@ h2 {
 /* buttons */
 .btn {
   display: inline-block;
+  /* UA reset (DESIGN_PRINCIPLES §3): a native <button> carries its own font,
+     appearance and line-height; inherit so the control renders like the
+     surrounding type instead of the UA default. */
+  font-family: inherit;
+  line-height: inherit;
+  appearance: none;
+  -webkit-appearance: none;
   padding: var(--ds-spacing-xs) var(--ds-spacing-md);
   border-radius: var(--ds-radius-sm);
   font-size: var(--ds-font-size-sm);
-  font-weight: 600;
+  font-weight: var(--ds-font-weight-semibold);
   border: 1px solid transparent; /* line width: literal */
   cursor: pointer;
 }
@@ -86,7 +93,7 @@ h2 {
 .btn-danger { background: var(--ds-color-danger); color: var(--ds-color-danger-foreground); }
 
 /* link */
-.link { color: var(--ds-color-brand); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.link { color: var(--ds-color-brand); font-weight: var(--ds-font-weight-semibold); text-decoration: underline; text-underline-offset: 3px; }
 
 /* callouts */
 .callout {
@@ -111,3 +118,37 @@ h2 {
 .ramp .name { width: 96px; flex: none; font-size: var(--ds-font-size-xs); color: var(--ds-color-muted-foreground); } /* 96px label column: fixed dim, literal */
 .ramp .strip { display: flex; height: 26px; border-radius: var(--ds-radius-xs); overflow: hidden; border: 1px solid var(--ds-color-border-subtle); flex: 1; } /* 26px strip height: fixed dim, literal */
 .ramp .chip { flex: 1; }
+
+/* contract / key-count banner (Count story, §5 edge state) — FAIL styled */
+.contract { display: flex; flex-direction: column; gap: var(--ds-spacing-sm); }
+.contract-banner {
+  padding: var(--ds-spacing-xs) var(--ds-spacing-md);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-semibold);
+}
+.contract-banner.ok {
+  background: var(--ds-color-surface-raised);
+  color: var(--ds-color-foreground);
+  border: 1px solid var(--ds-color-border);
+}
+.contract-banner.fail { background: var(--ds-color-danger); color: var(--ds-color-danger-foreground); }
+.contract-table { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--ds-spacing-sm); }
+.contract-row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--ds-spacing-xs) var(--ds-spacing-sm);
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-border-subtle);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-font-size-xs);
+}
+.contract-row .k { font-weight: var(--ds-font-weight-semibold); color: var(--ds-color-foreground); }
+.contract-row .v { color: var(--ds-color-muted-foreground); }
+.contract-row.fail,
+.contract-row.fail .k,
+.contract-row.fail .v {
+  background: var(--ds-color-danger);
+  color: var(--ds-color-danger-foreground);
+  border-color: var(--ds-color-danger);
+}

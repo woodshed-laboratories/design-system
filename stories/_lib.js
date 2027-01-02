@@ -2,6 +2,12 @@
 // Storybook and the screenshot pipeline resolve tokens identically.
 import primitives from "../tokens/primitives.json";
 import woodshedGreen from "../tokens/themes/woodshed-green.json";
+// Auto-discover every theme JSON (Vite glob, same source the build consumes) so a
+// new theme flows into the stories unedited; sorted by name for stable render.
+const _themeModules = import.meta.glob("../tokens/themes/*.json", { eager: true });
+export const THEMES = Object.values(_themeModules)
+  .map((m) => m.default)
+  .sort((a, b) => a.name.localeCompare(b.name));
 
 // flat "ramp-step" (and top-level on-*) -> hex, in source order
 export const flat = {};

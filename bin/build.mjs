@@ -17,7 +17,9 @@ import { checkContrast, checkParity, fmtRatio } from "./contrast.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const outDir = join(root, "dist");
-mkdirSync(outDir, { recursive: true });
+// Note: dist/ is created lazily by write() right before each file, AFTER the
+// parity + contrast gates below — so a broken token never leaves an empty/partial
+// dist/ on disk.
 
 function loadJSON(rel) {
   return JSON.parse(readFileSync(join(root, rel), "utf8"));

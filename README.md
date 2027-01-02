@@ -263,18 +263,22 @@ evidence PNGs live in `evidence/storybook/`.
 resolves every auto-discovered theme's semantic `color` pairs against
 `primitives.json` and asserts WCAG AA:
 
-- **Text pairs** — `foreground` / `muted-foreground` on `canvas` / `surface`, and
-  every `*-foreground` on its solid `brand` / `accent` / `danger` / `warning` fill —
+- **Text pairs** — `foreground` / `muted-foreground` on `canvas` / `surface` /
+  `surface-raised`, every `*-foreground` on its solid `brand` / `accent` / `danger`
+  / `warning` fill, and `brand-dark` (the link/heading shade) on the three tiers —
   must clear **4.5 : 1**. A breach is a **hard failure** (non-zero exit).
-- **UI / border pairs** — `border` and `border-subtle` on the `canvas` /
-  `surface` — must clear **3 : 1**, **advisory only**: hairline borders are
-  decorative, not text.
+- **UI / large pairs** — `border` / `border-subtle` on the three tiers, plus
+  `brand` (the link color) on the tiers — must clear **3 : 1**, **advisory only**:
+  a hairline border or a link that only clears 3:1 (rust) is reported, not a
+  build-break. `danger` / `warning` are solid *fills*, so only their
+  `*-foreground` tokens are gated, not the fills.
 
 It runs on every `npm run build` (a text breach aborts the build), as the `contrast`
 script and as part of `npm test` (which also runs the `node --test` unit suite),
 and is wired into `prepublishOnly` so a non-compliant theme can't
-be published. Today all four themes pass with **0 text breaches**; a few hairline
-`border` / `border-subtle` pairs fall in the 3–4.5 band and surface as advisory warnings.
+be published. Today all four themes pass with **0 text breaches**; a few
+`border` / `border-subtle` and `brand` (rust) pairs fall in the 3–4.5 band and
+surface as advisory warnings.
 
 ---
 

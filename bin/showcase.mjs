@@ -16,6 +16,13 @@
  *   - the fixture shows concrete hex for each semantic key (resolved from
  *     primitives) so the screenshot is a real value reference, not just a name
  *
+ * SCOPE NOTE (DESIGN_PRINCIPLES §1 "Zero hardcoded values"): this is the LEGACY
+ * pre-Storybook screenshot script. It is intentionally OUT OF SCOPE for the
+ * zero-hardcode cleanup — it inlines its own ad-hoc layout CSS with a few literal
+ * px values and no :focus-visible ring (a fixture, not a shipped component). The
+ * live, token-clean component surface now lives in stories/showcase.css (consumed
+ * by Storybook + bin/capture.mjs for the committed evidence PNGs).
+ *
  * Usage:  node bin/showcase.mjs [--out DIR] [--chrome PATH] [--no-shot]
  *   --no-shot  emit HTML fixtures only (skip the Chrome capture)
  * Chrome:  defaults to /Applications/Google Chrome.app/.../Google Chrome on

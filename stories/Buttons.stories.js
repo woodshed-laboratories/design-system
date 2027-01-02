@@ -66,10 +66,21 @@ export const Disabled = {
 export const Focus = {
   name: "Focus (keyboard)",
   render: () => {
-    // A lone primary button; keyboard Tab / .focus() shows the :focus-visible ring.
-    return `<div class="demo"><button type="button" class="btn btn-primary" autofocus>Primary</button>` +
+    // A lone primary button, wrapped in a .row (flex, align-items:center) so it
+    // renders at natural width instead of stretching to fill the .demo grid cell.
+    // A keyboard Tab / .focus() shows the one shared :focus-visible ring; the
+    // `autofocus` attribute doesn't fire when the markup is injected via innerHTML,
+    // so play() drives the focus the way a real keyboard user would.
+    return `<div class="demo"><div class="row"><button type="button" class="btn btn-primary" id="focus-btn">Primary</button></div>` +
       `<div class="stack"><p class="sb-meta">Tab in, or focus() it</p>` +
       `<p>Every variant shares one <code>:focus-visible</code> ring — never suppressed.</p></div></div>`;
+  },
+  // Mirror a keyboard user: move focus to the button so the shared ring is shown.
+  // Programmatic .focus() with no prior pointer event triggers :focus-visible on a
+  // native <button>, which is exactly the ring we want the video to capture.
+  play: async () => {
+    const btn = document.getElementById("focus-btn");
+    if (btn) btn.focus();
   },
 };
 

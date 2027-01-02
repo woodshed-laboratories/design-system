@@ -3,10 +3,14 @@
 //
 // For every auto-discovered tokens/themes/*.json, resolve its semantic.color
 // refs to concrete hex and assert:
-//   * >=4.5:1  normal text  — foreground / muted-foreground on canvas/surface,
-//                              and the *-foreground tokens on their solid fills
-//                              (brand / accent / danger / warning).
-//   * >=3.0:1  UI / large    — border / border-subtle on surface / canvas.
+//   * >=4.5:1  normal text  — foreground / muted-foreground on canvas / surface /
+//                              surface-raised, the *-foreground tokens on their
+//                              solid fills (brand / accent / danger / warning), and
+//                              brand-dark (the link/heading shade) on every tier.
+//   * >=3.0:1  UI / large    — border / border-subtle on the surface tiers, plus
+//                              brand (link color) on the tiers: advisory, so a
+//                              brand that only clears 3:1 (rust) is reported, not
+//                              a build-breaker.
 //
 // Pure checkContrast(themes, primitives) is importable (build.mjs calls it so a
 // bad pair is caught at build / prepublish time); run as a CLI to gate a repo:
@@ -98,7 +102,7 @@ export const SEMANTIC_KEYS = [
 //   text (4.5:1, hard) — body/inline text legibility.
 //   ui   (3.0:1, soft) — borders / large text; reported, not gate-failing.
 // ---------------------------------------------------------------------------
-const TEXT_PAIRS = [
+export const TEXT_PAIRS = [
   ["foreground", "canvas"],
   ["foreground", "surface"],
   ["foreground", "surface-raised"],
@@ -109,11 +113,25 @@ const TEXT_PAIRS = [
   ["accent-foreground", "accent"],
   ["danger-foreground", "danger"],
   ["warning-foreground", "warning"],
+  // brand-dark is the darker brand shade used as link/heading text; it must be
+  // legible on every surface tier. All shipped themes clear 4.5:1 here, so it's a
+  // hard text pair (a breach would fail the gate).
+  ["brand-dark", "canvas"],
+  ["brand-dark", "surface"],
+  ["brand-dark", "surface-raised"],
 ];
-const UI_PAIRS = [
+export const UI_PAIRS = [
   ["border", "surface"],
   ["border", "canvas"],
+  ["border", "surface-raised"],
   ["border-subtle", "surface"],
+  ["border-subtle", "canvas"],
+  ["border-subtle", "surface-raised"],
+  // `brand` colors links; it clears 3:1 (large/UI) in every theme but not always
+  // 4.5:1 (rust is 4.38 on canvas), so it's advisory — reported, not a build-break.
+  ["brand", "canvas"],
+  ["brand", "surface"],
+  ["brand", "surface-raised"],
 ];
 
 export function checkContrast(themes, primitives) {

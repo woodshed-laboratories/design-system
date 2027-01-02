@@ -1,5 +1,5 @@
 // Tokens / semantic palette — the 16-key color-only surface, resolved live.
-import { SEMANTIC, swatchColor } from "./_lib.js";
+import { SEMANTIC, THEMES, swatchColor } from "./_lib.js";
 
 export default {
   title: "Tokens/Palette",
@@ -49,13 +49,34 @@ export const Palette = {
 export const Count = {
   name: "Key count (contract = 16)",
   render: () => {
-    const n = SEMANTIC.length;
-    const ok = n === 16;
-    // Mirrors the build-time parity gate (bin/contrast.mjs checkParity): the
-    // contract is exactly 16 semantic color keys. Renders a fail banner if not.
-    return (
-      `<p class="sb-meta">${n} semantic color keys — ` +
-      `${ok ? "PASS" : "FAIL"} (contract = 16)</p>`
-    );
+    // Mirrors the build-time parity gate (bin/contrast.mjs checkParity): every
+    // auto-discovered theme must carry exactly the 16-key semantic color contract.
+    // Iterate ALL themes (not just the default) and flag any shortfall with a
+    // styled FAIL banner; a clean run shows a PASS banner + a per-theme table.
+    const rows = THEMES.map((t) => {
+      const n = Object.keys(t.semantic?.color || {}).length;
+      return { name: t.name, n, ok: n === 16 };
+    });
+    const anyFail = rows.some((r) => !r.ok);
+    const wrap = document.createElement("div");
+    wrap.className = "contract";
+    const banner = document.createElement("div");
+    banner.className = "contract-banner" + (anyFail ? " fail" : " ok");
+    banner.textContent = anyFail
+      ? `FAIL — ${rows.filter((r) => !r.ok).length} theme(s) off the 16-key contract`
+      : `PASS — all ${rows.length} theme(s) carry 16 semantic color keys`;
+    const table = document.createElement("div");
+    table.className = "contract-table";
+    for (const r of rows) {
+      const cell = document.createElement("div");
+      cell.className = "contract-row" + (r.ok ? "" : " fail");
+      cell.innerHTML =
+        `<span class="k">${r.name}</span>` +
+        `<span class="v">${r.n}${r.ok ? "" : " ✗"}</span>`;
+      table.append(cell);
+    }
+    wrap.append(banner, table);
+    document.body.append(wrap);
+    return wrap;
   },
 };
