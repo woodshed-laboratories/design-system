@@ -25,6 +25,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
+import { buildFlatColor, tryResolveColorRef } from "./resolve.mjs";
 
 // ---------------------------------------------------------------------------
 // Color math (sRGB relative luminance → WCAG contrast ratio).
@@ -57,22 +58,11 @@ export function contrastRatio(fg, bg) {
 
 // ---------------------------------------------------------------------------
 // Ref resolution: a semantic value is either `var(--ds-color-X)` (→ primitive
-// flat map) or a raw hex.
+// flat map) or a raw hex. The shared resolver (resolve.mjs) is used by BOTH
+// the gate and the native build, so the contrast gate checks exactly the
+// values the native target ships. Permissive mode: unresolvable refs become
+// null so the gate reports "unresolved" instead of crashing the CLI.
 // ---------------------------------------------------------------------------
-function buildFlatColor(primitives) {
-  const flat = {};
-  for (const [k, v] of Object.entries(primitives.color || {})) {
-    if (typeof v === "string") flat[k] = v;
-    else if (v && typeof v === "object")
-      for (const [s, h] of Object.entries(v)) flat[`${k}-${s}`] = h;
-  }
-  return flat;
-}
-function resolveRef(ref, flat) {
-  const m = /^var\(--ds-color-([a-z0-9-]+)\)$/i.exec(String(ref).trim());
-  if (m) return flat[m[1]] ?? null;
-  return ref;
-}
 
 // ---------------------------------------------------------------------------
 // The 16 semantic color keys every theme must define (DESIGN_PRINCIPLES §1:
@@ -140,7 +130,7 @@ export function checkContrast(themes, primitives) {
 
   for (const theme of themes) {
     const color = theme.semantic?.color || {};
-    const resolveKey = (key) => resolveRef(color[key], flat);
+    const resolveKey = (key) => tryResolveColorRef(color[key], flat);
 
     const push = (fgKey, bgKey, min, category) => {
       const fg = resolveKey(fgKey);

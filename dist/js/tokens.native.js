@@ -177,55 +177,12 @@ export const primitiveTokens = {
     "gold-600": "#d6ac57",
     "gold-700": "#b8914a"
   },
-  "radius": {
-    "xs": "6px",
-    "sm": "8px",
-    "md": "12px",
-    "lg": "16px",
-    "xl": "24px",
-    "full": "9999px"
-  },
-  "spacing": {
-    "2xs": "4px",
-    "xs": "8px",
-    "sm": "12px",
-    "md": "16px",
-    "lg": "24px",
-    "xl": "32px",
-    "2xl": "48px"
-  },
-  "font": {
-    "sans": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
-    "mono": "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
-    "serif": "Georgia, 'Times New Roman', serif",
-    "size-xs": "12px",
-    "size-sm": "14px",
-    "size-md": "16px",
-    "size-lg": "18px",
-    "size-xl": "22px",
-    "size-2xl": "30px",
-    "size-3xl": "40px",
-    "weight-regular": "400",
-    "weight-medium": "500",
-    "weight-semibold": "600",
-    "weight-bold": "700"
-  },
-  "elevation": {
-    "sm": "0 1px 2px rgba(28, 43, 35, 0.06)",
-    "md": "0 4px 12px rgba(28, 43, 35, 0.10)",
-    "lg": "0 12px 32px rgba(28, 43, 35, 0.14)"
-  },
-  "motion": {
-    "fast": "120ms ease",
-    "normal": "200ms ease",
-    "slow": "320ms ease"
-  },
   "zindex": {
-    "base": "0",
-    "raised": "10",
-    "overlay": "50",
-    "modal": "100",
-    "toast": "200"
+    "base": 0,
+    "raised": 10,
+    "overlay": 50,
+    "modal": 100,
+    "toast": 200
   }
 };
 export const radius = {

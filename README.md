@@ -199,7 +199,7 @@ import { theme, primitiveTokens, spacing, radius } from "@woodshed/ds/js/tokens.
 
 const t = theme("woodshed-green"); // or any of the shipped themes
 t.color.brand;                      // "#2f6f4f" (resolved hex, not a var ref)
-t.color["surface-raised"];          // "#e7ece4"
+t.color["surface-raised"];          // "#f1f4ef"
 
 // Numeric scales (RN points), plus the raw ramps for legacy 1:1 mappings:
 const card = {
@@ -213,12 +213,19 @@ The native target exposes:
 - `themes` — `Record<name, { name, displayName, description, color }>` with all
   16 semantic colors resolved to hex (unresolved refs fail the build).
 - `defaultTheme` / `theme(name)` — the default theme name and a throwing lookup.
-- `primitiveTokens` — every raw scale, including the full color ramps.
+- `primitiveTokens` — the raw scales a native runtime can use: `color` (the
+  full ramp, for legacy 1:1 mappings) and `zindex` (numbers). `elevation` and
+  `motion` are CSS-only (box-shadow / transition) with no RN equivalent, so they
+  are deliberately **not** shipped here — use the CSS or TS target for those.
 - `radius`, `spacing`, `fontSize`, `fontWeight` — numeric scales;
   `fontFamilies` — the raw family strings (informational for RN).
 
 The contrast gate (`npm test`) covers the resolved values: a theme that breaks
 WCAG AA fails the build, not just the CSS consumers.
+
+> The package resolves subpaths via the `exports` field: Metro supports this
+> on RN ≥ 0.73, plain Node ≥ 12.7. On an older bundler, import the file
+> directly: `@woodshed/ds/dist/js/tokens.native.js`.
 
 ---
 

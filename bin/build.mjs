@@ -15,7 +15,8 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
-import { checkContrast, checkParity, fmtRatio } from "./contrast.mjs";
+import { checkContrast, checkParity, fmtRatio, SEMANTIC_KEYS } from "./contrast.mjs";
+import { buildFlatColor, resolveColorRef, toNumber, HEX6 } from "./resolve.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -187,7 +188,7 @@ function buildTs() {
     // Keys like `surface-raised` must be quoted to be valid TS.
     const names = Object.keys(defaultTheme.semantic[group] || {})
       .map((n) => `${JSON.stringify(n)}: string`);
-    out.push(`  ${group}: { ${names.join("; ")}; };`);
+    out.push(names.length ? `  ${group}: { ${names.join("; ")}; };` : `  ${group}: {};`);
   }
   out.push("}");
   out.push("");
@@ -226,43 +227,30 @@ function buildTs() {
 // hex and emits spacing/radius/font scales as plain numbers (RN units).
 // ESM output: the package is "type": "module" and Metro transpiles ESM.
 // ---------------------------------------------------------------------------
-function buildFlatColor() {
-  const flat = {};
-  for (const [k, v] of Object.entries(primitives.color || {})) {
-    if (typeof v === "string") flat[k] = v;
-    else if (v && typeof v === "object")
-      for (const [s, h] of Object.entries(v)) flat[`${k}-${s}`] = h;
-  }
-  return flat;
-}
-
-function resolveColorRef(ref, flat) {
-  const m = /^var\(--ds-color-([a-z0-9-]+)\)$/i.exec(String(ref).trim());
-  if (m) return flat[m[1]] ?? null;
-  return ref;
-}
-
-function toNumber(value) {
-  const m = /^(-?\d+(?:\.\d+)?)\s*px$/i.exec(String(value).trim());
-  if (m) return Number(m[1]);
-  const n = Number(value);
-  return Number.isFinite(n) ? n : String(value);
-}
+// Ref resolution / number coercion come from resolve.mjs — the SAME module
+// the contrast gate uses — so the gate and the shipped values can't drift.
+// The strict resolver throws (naming theme + key) on anything that is not a
+// resolved 6-digit hex; toNumber throws on non-numeric input. Neither can
+// silently emit a broken token into dist/.
 
 function buildNative() {
-  const flat = buildFlatColor();
+  const flat = buildFlatColor(primitives);
+  // A primitive whose own value is not 6-digit hex (e.g. an rgba() or a stray
+  // var()) is a source bug: fail here, not in a consumer.
+  for (const [k, v] of Object.entries(flat)) {
+    if (!HEX6.test(String(v))) {
+      throw new Error(
+        `@woodshed/ds native build: primitive color '${k}' value ${JSON.stringify(v)} is not a 6-digit hex`
+      );
+    }
+  }
   const themed = {};
   for (const t of themes) {
     const color = {};
     for (const [key, ref] of Object.entries(t.semantic.color || {})) {
-      const resolved = resolveColorRef(ref, flat);
-      if (resolved === null) {
-        throw new Error(
-          `@woodshed/ds native build: theme '${t.name}' color '${key}' ` +
-            `references unknown primitive '${ref}'`
-        );
-      }
-      color[key] = resolved;
+      // Strict: anything that does not resolve to a 6-digit hex throws here,
+      // naming theme + key — an unresolved ref cannot reach dist/.
+      color[key] = resolveColorRef(ref, flat, `theme '${t.name}' color '${key}'`);
     }
     themed[t.name] = {
       name: t.name,
@@ -273,20 +261,35 @@ function buildNative() {
   }
 
   const numeric = (scale) => Object.fromEntries(
-    Object.entries(scale || {}).map(([k, v]) => [k, toNumber(v)])
+    Object.entries(scale || {}).map(([k, v]) => [k, toNumber(v, scale, k)])
   );
+  // Font keys are whitelisted: a future `line-height-*` key must fail the
+  // build loudly, not land in fontFamilies with a unit string.
+  const FONT_FAMILIES = new Set(["sans", "mono", "serif"]);
   const fontSize = {};
   const fontWeight = {};
   const fontFamilies = {};
   for (const [k, v] of Object.entries(primitives.font || {})) {
-    if (k.startsWith("size-")) fontSize[k.slice(5)] = toNumber(v);
-    else if (k.startsWith("weight-")) fontWeight[k.slice(7)] = toNumber(v);
-    else fontFamilies[k] = v;
+    if (k.startsWith("size-")) fontSize[k.slice(5)] = toNumber(v, "font", k);
+    else if (k.startsWith("weight-")) fontWeight[k.slice(7)] = toNumber(v, "font", k);
+    else if (FONT_FAMILIES.has(k)) {
+      if (typeof v !== "string") throw new Error(`@woodshed/ds native build: font family '${k}' must be a string`);
+      fontFamilies[k] = v;
+    } else {
+      throw new Error(
+        `@woodshed/ds native build: unknown font key '${k}' (expected sans|mono|serif, size-* or weight-*)`
+      );
+    }
   }
 
-  const cleanPrimitives = Object.fromEntries(
-    Object.entries(primitives).filter(([k]) => !k.startsWith("$"))
-  );
+  // Ship only the scales a native runtime can actually use: color (resolved
+  // hex) and zindex (numbers). elevation (box-shadow) and motion (transition)
+  // are CSS-only with no RN equivalent, so they stay in the css/tailwind/ts
+  // targets instead of leaking unit/CSS strings into the native file.
+  const nativePrimitives = {
+    color: flat,
+    zindex: numeric(primitives.zindex),
+  };
 
   const j = (v) => JSON.stringify(v, null, 2);
   return `// @woodshed/ds — generated by bin/build.mjs. Do not edit by hand.
@@ -295,7 +298,7 @@ function buildNative() {
 // (RN units). No var() refs anywhere — safe for Metro, Hermes, and Node.
 export const defaultTheme = ${j(defaultTheme.name)};
 export const themes = ${j(themed)};
-export const primitiveTokens = ${j(cleanPrimitives)};
+export const primitiveTokens = ${j(nativePrimitives)};
 export const radius = ${j(numeric(primitives.radius))};
 export const spacing = ${j(numeric(primitives.spacing))};
 export const fontSize = ${j(fontSize)};
@@ -311,24 +314,35 @@ export function theme(name) {
 }
 
 function buildNativeDts() {
+  const obj = (entries) => `{ ${entries.join("; ")} }`;
+  const str = (keys) => obj(keys.map((k) => `${JSON.stringify(k)}: string`));
+  const num = (keys) => obj(keys.map((k) => `${JSON.stringify(k)}: number`));
+  const themeNames = themes.map((t) => JSON.stringify(t.name)).join(" | ");
   return `// @woodshed/ds — generated by bin/build.mjs. Do not edit by hand.
 // Types for dist/js/tokens.native.js (see that file for semantics).
+export type ThemeName = ${themeNames};
 export interface NativeTheme {
   name: string;
   displayName: string;
   description?: string;
-  /** Semantic color keys (e.g. \`canvas\`, \`surface-raised\`) -> resolved hex. */
-  color: Record<string, string>;
+  /** The 16 semantic color keys -> resolved 6-digit hex. */
+  color: ${str([...SEMANTIC_KEYS])};
 }
-export declare const defaultTheme: string;
-export declare const themes: Record<string, NativeTheme>;
-export declare const primitiveTokens: Record<string, Record<string, string>>;
-export declare const radius: Record<string, number>;
-export declare const spacing: Record<string, number>;
-export declare const fontSize: Record<string, number>;
-export declare const fontWeight: Record<string, number>;
-export declare const fontFamilies: Record<string, string>;
-export declare function theme(name: string): NativeTheme;
+export interface NativePrimitives {
+  /** Primitive color palette -> 6-digit hex (flat keys like \`green-600\`). */
+  color: ${str(Object.keys(buildFlatColor(primitives)))};
+  /** z-index scale -> numbers (elevation/motion are CSS-only, not shipped). */
+  zindex: ${num(Object.keys(primitives.zindex || {}))};
+}
+export declare const defaultTheme: ThemeName;
+export declare const themes: Record<ThemeName, NativeTheme>;
+export declare const primitiveTokens: NativePrimitives;
+export declare const radius: ${num(Object.keys(primitives.radius || {}))};
+export declare const spacing: ${num(Object.keys(primitives.spacing || {}))};
+export declare const fontSize: ${num(Object.entries(primitives.font || {}).filter(([k]) => k.startsWith("size-")).map(([k]) => k.slice(5)))};
+export declare const fontWeight: ${num(Object.entries(primitives.font || {}).filter(([k]) => k.startsWith("weight-")).map(([k]) => k.slice(7)))};
+export declare const fontFamilies: ${str(["sans", "mono", "serif"].filter((k) => k in (primitives.font || {})))};
+export declare function theme(name: ThemeName): NativeTheme;
 `;
 }
 
