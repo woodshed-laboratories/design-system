@@ -44,12 +44,13 @@ tokens/themes/*.json            per-theme semantic mappings (color only)
         │
         ▼   node bin/build.mjs   (npm run build)
         │
-   ┌────┴─────────────┬───────────────────┐
-   ▼                  ▼                   ▼
-dist/css/         dist/tailwind/      dist/js/
-tokens.css        preset.js           tokens.ts
-static HTML site  Next.js / Tailwind   React Native /
-(website)         (date-night)         NativeWind (rosemary)
+    ┌────┴─────────────┬───────────────────┬──────────────────────────┐
+    ▼                  ▼                   ▼                          ▼
+ dist/css/         dist/tailwind/      dist/js/               dist/js/
+ tokens.css        preset.js           tokens.ts              tokens.native.js
+ static HTML site  Next.js / Tailwind  React Native /         CSS-free (resolved
+ (website)         (date-night)        NativeWind (rosemary)  hex + numeric scales)
+                                        via bundler            rosemary lib/theme.js
 ```
 
 Source of truth is **JSON**. The `dist/` outputs are generated and committed; never
@@ -181,6 +182,43 @@ The TS target exposes:
 - `DsTheme` / `Theme` — the **color-only** per-theme surface (`THEMED_GROUPS`).
 - `primitiveTokens` — every non-color scale plus the raw color ramps.
 - `themes` — the active themes, projected to their color surface.
+
+> **Note:** the TS target's color values are `var(--ds-color-*)` refs, which only
+> resolve in a CSS runtime. If your React Native app can't ship `tokens.css`,
+> use the native target below instead.
+
+### 4. Native tokens — React Native without a CSS runtime (rosemary)
+
+`@woodshed/ds/js/tokens.native` is the CSS-free projection: every theme's 16
+semantic colors **resolved to raw hex**, and the spacing / radius / font scales
+as **plain numbers** (RN units). Safe for Metro, Hermes, and plain Node — no
+bundling, no `var()` refs, no `px` strings.
+
+```js
+import { theme, primitiveTokens, spacing, radius } from "@woodshed/ds/js/tokens.native";
+
+const t = theme("woodshed-green"); // or any of the shipped themes
+t.color.brand;                      // "#2f6f4f" (resolved hex, not a var ref)
+t.color["surface-raised"];          // "#e7ece4"
+
+// Numeric scales (RN points), plus the raw ramps for legacy 1:1 mappings:
+const card = {
+  borderRadius: radius.md,                    // 12
+  padding: spacing.md,                        // 16
+  backgroundColor: primitiveTokens.color["surface-50"], // "#ffffff"
+};
+```
+
+The native target exposes:
+- `themes` — `Record<name, { name, displayName, description, color }>` with all
+  16 semantic colors resolved to hex (unresolved refs fail the build).
+- `defaultTheme` / `theme(name)` — the default theme name and a throwing lookup.
+- `primitiveTokens` — every raw scale, including the full color ramps.
+- `radius`, `spacing`, `fontSize`, `fontWeight` — numeric scales;
+  `fontFamilies` — the raw family strings (informational for RN).
+
+The contrast gate (`npm test`) covers the resolved values: a theme that breaks
+WCAG AA fails the build, not just the CSS consumers.
 
 ---
 
