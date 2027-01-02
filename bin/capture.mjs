@@ -18,6 +18,10 @@ const captures = [
   { id: "components-cards--side-by-side", file: "cards.png", theme: "woodshed-green" },
   { id: "scales-ramps--all", file: "ramps.png", theme: "woodshed-green" },
   ...THEMES.map((t) => ({ id: "tokens-palette--palette", file: `tokens-${t}.png`, theme: t })),
+  // edge-state stories (§5): captured on the default theme so a reviewer can see
+  // disabled / long-text without running the dev server.
+  { id: "components-buttons--disabled", file: "buttons-disabled.png", theme: "woodshed-green" },
+  { id: "components-buttons--long-text", file: "buttons-long-text.png", theme: "woodshed-green" },
 ];
 
 // --- serve storybook-static over HTTP (file:// fails for iframe assets) ---

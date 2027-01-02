@@ -49,14 +49,17 @@ export const Danger = {
 
 // ---- edge states (§5) ------------------------------------------------------
 
+const disabled = (variant, label) =>
+  btn(variant, label).replace("<button", '<button disabled');
+
 export const Disabled = {
   name: "Disabled",
   render: () =>
     row(
-      btn("primary", "Primary").replace("<button", '<button disabled'),
-      btn("accent", "Accent").replace("<button", '<button disabled'),
-      btn("ghost", "Ghost").replace("<button", '<button disabled'),
-      btn("danger", "Danger").replace("<button", '<button disabled')
+      disabled("primary", "Primary") +
+        disabled("accent", "Accent") +
+        disabled("ghost", "Ghost") +
+        disabled("danger", "Danger")
     ),
 };
 
