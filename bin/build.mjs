@@ -389,9 +389,17 @@ console.log(
 );
 
 // (c) only once parity + contrast pass do we touch the filesystem.
-write("css/tokens.css", buildCss());
-write("tailwind/preset.js", buildTailwindPreset());
-write("js/tokens.ts", buildTs());
-write("js/tokens.native.js", buildNative());
-write("js/tokens.native.d.ts", buildNativeDts());
+// Compute ALL outputs first, then write: the strict native resolver / font
+// whitelist / toNumber throw DURING buildNative, so if the writes interleaved
+// with the build the consumer would get a half-updated dist/ (css + tailwind
+// + ts fresh, native missing). Build-then-write keeps "no partial dist" true
+// even for native-only failures.
+const outputs = [
+  ["css/tokens.css", buildCss()],
+  ["tailwind/preset.js", buildTailwindPreset()],
+  ["js/tokens.ts", buildTs()],
+  ["js/tokens.native.js", buildNative()],
+  ["js/tokens.native.d.ts", buildNativeDts()],
+];
+for (const [rel, content] of outputs) write(rel, content);
 console.log("done.");

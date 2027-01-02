@@ -13,8 +13,11 @@
 //     (zero-visual-drift contract for the rosemary lib/theme.js rewrite)
 //   * strict resolution and toNumber throw on malformed input (the
 //     "fails loudly" build guarantee), naming the theme/key or scale/key
-//   * a fixture build containing an unresolved ref exits non-zero and names
-//     the offending theme
+//   * fixture builds (real build.mjs in a temp copy) exit non-zero and write
+//     NO dist/, covering: an unresolved ref on a text-pair key (dies at the
+//     contrast gate), one on a UI-only key (reaches the strict resolver in
+//     buildNative), an unknown font key, and non-numeric radius/spacing/
+//     zindex values (table-driven)
 //   * theme() lookup + unknown-theme error path
 
 import { test, before } from "node:test";
@@ -22,6 +25,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -143,12 +147,15 @@ test("output is CSS-free (no var() refs, no unit strings in any string value)", 
   // A CSS unit is a digit (with optional whitespace) immediately followed by a
   // unit token. `\bpx\b` does NOT catch "16px" (6 and p are both word chars),
   // so match the digit-then-unit shape explicitly.
-  const UNIT = /\d\s*(?:px|rem|em|pt|vh|vw|vmin|vmax|ch|ex|%)|var\(|;\s*$/;
+  // (?![a-z]) stops the unit alternatives biting into prose ("10 charcoal",
+  // "2 emerald") and longer words; the i flag catches "16PX".
+  const UNIT = /\d\s*(?:px|rem|em|pt|ms|cm|mm|vh|vw|vmin|vmax|ch|ex|%)(?![a-z])|var\(|;\s*$/i;
   // Self-check: the regex must catch the exact shapes it claims to catch
-  // (a unit-less \bpx\b silently missed "16px" in a prior version).
-  for (const bad of ["16px", "1.5rem", "12em", "10%", "var(--x)", "color: #fff;"])
+  // (a unit-less \bpx\b silently missed "16px" in a prior version), and must
+  // NOT fire on prose a theme description could plausibly contain.
+  for (const bad of ["16px", "1.5rem", "12em", "10%", "120ms", "16PX", "var(--x)", "color: #fff;"])
     assert.match(bad, UNIT, `unit detector must match ${bad}`);
-  for (const good of ["#f6f8f5", "sans", "system-ui", "16"])
+  for (const good of ["#f6f8f5", "sans", "system-ui", "16", "2 emerald", "10 charcoal"])
     assert.doesNotMatch(good, UNIT, `unit detector must not match ${good}`);
   const walk = (obj, path) => {
     for (const [k, v] of Object.entries(obj)) {
@@ -164,10 +171,10 @@ test("output is CSS-free (no var() refs, no unit strings in any string value)", 
     walk(native[s], s);
   // The zindex scale (a native-shipped numeric scale the unit-walk doesn't
   // cover) must hold only finite numbers.
-  for (const [k, v] of Object.entries(native.primitiveTokens.zindex))
+  for (const [k, v] of Object.entries(native.primitiveTokens.zindex)) {
     assert.equal(typeof v, "number", `zindex.${k}`);
-  for (const [k, v] of Object.entries(native.primitiveTokens.zindex))
     assert.ok(Number.isFinite(v), `zindex.${k} is finite`);
+  }
 });
 
 test("rosemary legacy 11 colors are expressible from primitiveTokens.color (zero-drift baseline)", () => {
@@ -201,10 +208,19 @@ test("strict resolution and toNumber fail loudly on malformed input", () => {
   assert.throws(() => toNumber(true, "font", "weight-bold"), /font 'weight-bold'/);
 });
 
+test("buildFlatColor is a null-prototype map (no inherited keys)", () => {
+  const flat = buildFlatColor({ color: { foo: "#112233" } });
+  assert.equal(Object.getPrototypeOf(flat), null);
+  assert.equal("constructor" in flat, false, "prototype keys must be plain misses");
+  assert.throws(() => resolveColorRef("var(--ds-color-constructor)", flat, "ctx"), /does not resolve/);
+});
+
 // Each case gets a fresh copy of bin/ + tokens/, applies one mutation, runs
 // the real build and returns stderr — so these exercise the exact call sites
-// in build.mjs (not hand-typed unit calls).
-function runFixture(mutate) {
+// in build.mjs (not hand-typed unit calls). beforeCleanup runs inside the
+// temp dir (before it is removed), so it can assert on the build's
+// side effects — e.g. that no dist/ was written at all.
+function runFixture(mutate, beforeCleanup) {
   const tmp = mkdtempSync(join(tmpdir(), "ds-native-fixture-"));
   try {
     cpSync(join(root, "bin"), join(tmp, "bin"), { recursive: true });
@@ -221,19 +237,24 @@ function runFixture(mutate) {
         return true;
       }
     );
+    beforeCleanup?.(tmp);
     return stderr;
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 }
+// A failed build must not leave a (partially updated) dist/ behind — the
+// build-then-write ordering in build.mjs is what makes this true.
+const noDist = (tmp) =>
+  assert.ok(!existsSync(join(tmp, "dist")), "failure must not write a partial dist/");
 
 test("an unresolved ref on a text-pair key fails at the contrast gate (before any write)", () => {
   const stderr = runFixture((dir) => {
     const tf = join(dir, "themes", "brass.json");
     const t = JSON.parse(readFileSync(tf, "utf8"));
-    t.semantic.color.brand = "var(--ds-color-no-such-primitive)";
+      t.semantic.color.brand = "var(--ds-color-no-such-primitive)";
     writeFileSync(tf, JSON.stringify(t, null, 2));
-  });
+  }, noDist);
   assert.match(stderr, /brass/, "failure output must name the offending theme");
   // `brand` is a text pair (brand-foreground on brand), so the gate itself is
   // what fires — document that, so this test isn't mistaken for the strict
@@ -250,7 +271,7 @@ test("an unresolved ref on a UI-only key passes the gate and throws in buildNati
     const t = JSON.parse(readFileSync(tf, "utf8"));
     t.semantic.color.border = "var(--ds-color-no-such-primitive)";
     writeFileSync(tf, JSON.stringify(t, null, 2));
-  });
+  }, noDist);
   assert.match(stderr, /brass/, "must name the theme");
   assert.match(stderr, /border/, "must name the key");
   assert.match(stderr, /does not resolve/, "must be the strict resolver, not the gate");
@@ -262,20 +283,29 @@ test("an unknown font key fails the build, naming the key", () => {
     const p = JSON.parse(readFileSync(pf, "utf8"));
     p.font["line-height-md"] = "1.5";
     writeFileSync(pf, JSON.stringify(p, null, 2));
-  });
+  }, noDist);
   assert.match(stderr, /unknown font key 'line-height-md'/);
 });
 
-test("a non-numeric scale value fails the build, naming scale and key", () => {
-  const stderr = runFixture((dir) => {
-    const pf = join(dir, "primitives.json");
-    const p = JSON.parse(readFileSync(pf, "utf8"));
-    p.radius.sm = "1.5rem";
-    writeFileSync(pf, JSON.stringify(p, null, 2));
+// All three numeric scales table-driven: a typo in ANY of the scale-name
+// literals at the build.mjs call site (e.g. "spacing" passed where
+// "radius" is) would print the wrong scale and fail exactly one row here.
+for (const [scale, key] of [
+  ["radius", "sm"],
+  ["spacing", "xs"],
+  ["zindex", "base"],
+]) {
+  test(`a non-numeric ${scale}.${key} value fails the build, naming scale and key`, () => {
+    const stderr = runFixture((dir) => {
+      const pf = join(dir, "primitives.json");
+      const p = JSON.parse(readFileSync(pf, "utf8"));
+      p[scale][key] = "1.5rem";
+      writeFileSync(pf, JSON.stringify(p, null, 2));
+    }, noDist);
+    assert.match(stderr, new RegExp(`${scale} '${key}'`), "error must name the real scale, not [object Object]");
+    assert.match(stderr, /1\.5rem/, "error must show the offending value");
   });
-  assert.match(stderr, /radius 'sm'/, "error must name the real scale, not [object Object]");
-  assert.match(stderr, /1\.5rem/, "error must show the offending value");
-});
+}
 
 test("theme() lookup and unknown-theme error", () => {
   assert.equal(native.theme(native.defaultTheme).name, native.defaultTheme);
