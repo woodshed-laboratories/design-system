@@ -140,15 +140,21 @@ test("radius / spacing / fontSize / fontWeight are plain, finite numbers", () =>
 
 test("output is CSS-free (no var() refs, no unit strings in any string value)", () => {
   assert.doesNotMatch(sourceText, /var\(--/);
+  // A CSS unit is a digit (with optional whitespace) immediately followed by a
+  // unit token. `\bpx\b` does NOT catch "16px" (6 and p are both word chars),
+  // so match the digit-then-unit shape explicitly.
+  const UNIT = /\d\s*(?:px|rem|em|pt|vh|vw|vmin|vmax|ch|ex|%)|var\(|;\s*$/;
+  // Self-check: the regex must catch the exact shapes it claims to catch
+  // (a unit-less \bpx\b silently missed "16px" in a prior version).
+  for (const bad of ["16px", "1.5rem", "12em", "10%", "var(--x)", "color: #fff;"])
+    assert.match(bad, UNIT, `unit detector must match ${bad}`);
+  for (const good of ["#f6f8f5", "sans", "system-ui", "16"])
+    assert.doesNotMatch(good, UNIT, `unit detector must not match ${good}`);
   const walk = (obj, path) => {
     for (const [k, v] of Object.entries(obj)) {
       const p = `${path}.${k}`;
       if (typeof v === "string") {
-        assert.doesNotMatch(
-          v,
-          /\bpx\b|\brem\b|\bem\b|var\(|;\s*$/,
-          `${p} must not carry CSS units or declarations`
-        );
+        assert.doesNotMatch(v, UNIT, `${p} must not carry CSS units or declarations`);
       } else if (v && typeof v === "object") walk(v, p);
     }
   };
@@ -156,6 +162,12 @@ test("output is CSS-free (no var() refs, no unit strings in any string value)", 
   walk(native.primitiveTokens, "primitiveTokens");
   for (const s of ["radius", "spacing", "fontSize", "fontWeight", "fontFamilies"])
     walk(native[s], s);
+  // The zindex scale (a native-shipped numeric scale the unit-walk doesn't
+  // cover) must hold only finite numbers.
+  for (const [k, v] of Object.entries(native.primitiveTokens.zindex))
+    assert.equal(typeof v, "number", `zindex.${k}`);
+  for (const [k, v] of Object.entries(native.primitiveTokens.zindex))
+    assert.ok(Number.isFinite(v), `zindex.${k} is finite`);
 });
 
 test("rosemary legacy 11 colors are expressible from primitiveTokens.color (zero-drift baseline)", () => {
@@ -189,15 +201,15 @@ test("strict resolution and toNumber fail loudly on malformed input", () => {
   assert.throws(() => toNumber(true, "font", "weight-bold"), /font 'weight-bold'/);
 });
 
-test("a fixture build with an unresolved ref exits non-zero and names the theme", () => {
+// Each case gets a fresh copy of bin/ + tokens/, applies one mutation, runs
+// the real build and returns stderr — so these exercise the exact call sites
+// in build.mjs (not hand-typed unit calls).
+function runFixture(mutate) {
   const tmp = mkdtempSync(join(tmpdir(), "ds-native-fixture-"));
   try {
     cpSync(join(root, "bin"), join(tmp, "bin"), { recursive: true });
     cpSync(join(root, "tokens"), join(tmp, "tokens"), { recursive: true });
-    const tf = join(tmp, "tokens", "themes", "brass.json");
-    const t = JSON.parse(readFileSync(tf, "utf8"));
-    t.semantic.color.brand = "var(--ds-color-no-such-primitive)";
-    writeFileSync(tf, JSON.stringify(t, null, 2));
+    mutate(join(tmp, "tokens"));
     let stderr = "";
     assert.throws(
       () =>
@@ -209,10 +221,60 @@ test("a fixture build with an unresolved ref exits non-zero and names the theme"
         return true;
       }
     );
-    assert.match(stderr, /brass/, "failure output must name the offending theme");
+    return stderr;
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+test("an unresolved ref on a text-pair key fails at the contrast gate (before any write)", () => {
+  const stderr = runFixture((dir) => {
+    const tf = join(dir, "themes", "brass.json");
+    const t = JSON.parse(readFileSync(tf, "utf8"));
+    t.semantic.color.brand = "var(--ds-color-no-such-primitive)";
+    writeFileSync(tf, JSON.stringify(t, null, 2));
+  });
+  assert.match(stderr, /brass/, "failure output must name the offending theme");
+  // `brand` is a text pair (brand-foreground on brand), so the gate itself is
+  // what fires — document that, so this test isn't mistaken for the strict
+  // resolver path (covered by the border fixture below).
+  assert.match(stderr, /unresolved|FAIL/i, "gate failure (unresolved text pair)");
+});
+
+test("an unresolved ref on a UI-only key passes the gate and throws in buildNative", () => {
+  // `border` appears only in UI pairs (advisory), so the gate passes and the
+  // STRICT resolver in buildNative is what must fail — the path the previous
+  // fixture never reached.
+  const stderr = runFixture((dir) => {
+    const tf = join(dir, "themes", "brass.json");
+    const t = JSON.parse(readFileSync(tf, "utf8"));
+    t.semantic.color.border = "var(--ds-color-no-such-primitive)";
+    writeFileSync(tf, JSON.stringify(t, null, 2));
+  });
+  assert.match(stderr, /brass/, "must name the theme");
+  assert.match(stderr, /border/, "must name the key");
+  assert.match(stderr, /does not resolve/, "must be the strict resolver, not the gate");
+});
+
+test("an unknown font key fails the build, naming the key", () => {
+  const stderr = runFixture((dir) => {
+    const pf = join(dir, "primitives.json");
+    const p = JSON.parse(readFileSync(pf, "utf8"));
+    p.font["line-height-md"] = "1.5";
+    writeFileSync(pf, JSON.stringify(p, null, 2));
+  });
+  assert.match(stderr, /unknown font key 'line-height-md'/);
+});
+
+test("a non-numeric scale value fails the build, naming scale and key", () => {
+  const stderr = runFixture((dir) => {
+    const pf = join(dir, "primitives.json");
+    const p = JSON.parse(readFileSync(pf, "utf8"));
+    p.radius.sm = "1.5rem";
+    writeFileSync(pf, JSON.stringify(p, null, 2));
+  });
+  assert.match(stderr, /radius 'sm'/, "error must name the real scale, not [object Object]");
+  assert.match(stderr, /1\.5rem/, "error must show the offending value");
 });
 
 test("theme() lookup and unknown-theme error", () => {

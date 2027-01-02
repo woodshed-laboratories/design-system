@@ -260,8 +260,8 @@ function buildNative() {
     };
   }
 
-  const numeric = (scale) => Object.fromEntries(
-    Object.entries(scale || {}).map(([k, v]) => [k, toNumber(v, scale, k)])
+  const numeric = (name, scale) => Object.fromEntries(
+    Object.entries(scale || {}).map(([k, v]) => [k, toNumber(v, name, k)])
   );
   // Font keys are whitelisted: a future `line-height-*` key must fail the
   // build loudly, not land in fontFamilies with a unit string.
@@ -288,7 +288,7 @@ function buildNative() {
   // targets instead of leaking unit/CSS strings into the native file.
   const nativePrimitives = {
     color: flat,
-    zindex: numeric(primitives.zindex),
+    zindex: numeric("zindex", primitives.zindex),
   };
 
   const j = (v) => JSON.stringify(v, null, 2);
@@ -299,8 +299,8 @@ function buildNative() {
 export const defaultTheme = ${j(defaultTheme.name)};
 export const themes = ${j(themed)};
 export const primitiveTokens = ${j(nativePrimitives)};
-export const radius = ${j(numeric(primitives.radius))};
-export const spacing = ${j(numeric(primitives.spacing))};
+export const radius = ${j(numeric("radius", primitives.radius))};
+export const spacing = ${j(numeric("spacing", primitives.spacing))};
 export const fontSize = ${j(fontSize)};
 export const fontWeight = ${j(fontWeight)};
 export const fontFamilies = ${j(fontFamilies)};

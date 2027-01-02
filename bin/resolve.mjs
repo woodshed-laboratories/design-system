@@ -17,7 +17,9 @@
 export const HEX6 = /^#[0-9a-f]{6}$/i;
 
 export function buildFlatColor(primitives) {
-  const flat = {};
+  // null-prototype: a primitive named `__proto__`/`constructor` must be a
+  // plain miss, not a prototype-chain hit.
+  const flat = Object.create(null);
   for (const [k, v] of Object.entries(primitives.color || {})) {
     if (typeof v === "string") flat[k] = v;
     else if (v && typeof v === "object")
