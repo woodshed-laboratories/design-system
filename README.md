@@ -81,9 +81,10 @@ Two layers, matching the Radix Scales mental model:
 1. **Primitives** — raw values, emitted **once on `:root`** in the CSS target (and
    as `primitiveTokens` in the TS target). They never change per theme. This
    includes every non-color scale.
-2. **Semantic** — the consumer-facing vocabulary (`bg`, `text`, `border`, `brand`,
-   `accent`, `danger`, `warning`, …). A theme overrides **only `color`** by
-   re-pointing the semantic color aliases at different ramp steps.
+2. **Semantic** — the consumer-facing vocabulary (`canvas`, `surface`,
+   `muted-foreground`, `border`, `brand`, `accent`, `danger`, `warning`, …). A theme
+   overrides **only `color`** by re-pointing the semantic color aliases at different
+   ramp steps.
 
 The result: switching a theme swaps the colors while radius, spacing, fonts,
 elevation, motion and z-index stay constant. `THEMED_GROUPS = ["color"]` enforces
@@ -102,6 +103,7 @@ this in the compiler so a theme can't accidentally shadow a shared primitive.
 | `muted-foreground` | `foreground-500` | secondary text |
 | `brand` | `green-600` | primary action |
 | `brand-foreground` | `on-900` | text on brand |
+| `brand-dark` | `green-700` | stronger / pressed brand |
 | `accent` | `frost-700` | secondary highlight |
 | `accent-foreground` | `on-900` | text on accent |
 | `danger` | `rust-600` | destructive / urgent |
@@ -170,8 +172,9 @@ const cardStyle = {
   zIndex: primitiveTokens.zindex.modal,    // "100"
 };
 
-// per-theme color:
-const color = themes["rust"].color.brand; // "var(--ds-color-rust-600)"
+// per-theme color (themes is an array; color lives under .semantic.color):
+const rust = themes.find((t) => t.name === "rust")!;
+const color = rust.semantic.color.brand; // "var(--ds-color-rust-600)"
 ```
 
 The TS target exposes:
@@ -202,8 +205,9 @@ Activate a theme on any scope:
 ```
 
 For the Next.js preset, set `data-theme` on the root element (or a route layout)
-and the same CSS variables re-resolve. For React Native, pick a `themes[name].color`
-object and feed it to NativeWind / your style factory.
+and the same CSS variables re-resolve. For React Native, use `theme("rust")` (the
+exported `theme(name)` lookup) and feed its `.semantic.color` to NativeWind / your
+style factory.
 
 ### Adding a theme
 
@@ -262,26 +266,30 @@ resolves every auto-discovered theme's semantic `color` pairs against
 - **Text pairs** — `foreground` / `muted-foreground` on `canvas` / `surface`, and
   every `*-foreground` on its solid `brand` / `accent` / `danger` / `warning` fill —
   must clear **4.5 : 1**. A breach is a **hard failure** (non-zero exit).
-- **UI / border pairs** — `border` / `border-subtle` / `accent` on the canvas —
-  must clear **3 : 1**, **advisory only**: hairline borders are decorative, not text.
+- **UI / border pairs** — `border` and `border-subtle` on the `canvas` /
+  `surface` — must clear **3 : 1**, **advisory only**: hairline borders are
+  decorative, not text.
 
 It runs on every `npm run build` (a text breach aborts the build), as the `contrast`
-/ `test` scripts, and is wired into `prepublishOnly` so a non-compliant theme can't
+script and as part of `npm test` (which also runs the `node --test` unit suite),
+and is wired into `prepublishOnly` so a non-compliant theme can't
 be published. Today all four themes pass with **0 text breaches**; a few hairline
-`border` / `accent` pairs fall in the 3–4.5 band and surface as advisory warnings.
+`border` / `border-subtle` pairs fall in the 3–4.5 band and surface as advisory warnings.
 
 ---
 
 ## Build & verify
 
 ```bash
-npm run build        # node bin/build.mjs → regenerates dist/ (+ contrast gate)
-npm run clean        # rm -rf dist
-npm run contrast     # node bin/contrast.mjs --check   (alias: npm test)
-npm run prepublishOnly   # build + contrast — the publish guard
+npm run build          # node bin/build.mjs → regenerates dist/ (+ parity + contrast gate)
+npm run clean          # rm -rf dist
+npm run contrast       # node bin/contrast.mjs --check   (the WCAG AA gate alone)
+npm test               # node --test unit suite, then the contrast gate
+npm run prepublishOnly # build + contrast — the publish guard
 ```
 
-The compiler is pure Node, no dependencies, `node >= 18`. It:
+The compiler is pure Node, no dependencies, `node >= 20.19` (Vite 8 / Storybook 11
+floor). It:
 - emits non-color primitives **once** on `:root` (skips `$`-prefixed meta keys),
 - emits the default theme on `:root` and each variant under `[data-theme='…']`,
 - re-points `radius`/`spacing` in the Tailwind preset to the shared primitive scales,

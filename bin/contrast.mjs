@@ -71,6 +71,29 @@ function resolveRef(ref, flat) {
 }
 
 // ---------------------------------------------------------------------------
+// The 16 semantic color keys every theme must define (DESIGN_PRINCIPLES §1:
+// the surface is a fixed 16-key, color-only contract). checkParity asserts a
+// theme's semantic.color is exactly this set — a missing or stray key is a bug.
+// ---------------------------------------------------------------------------
+export const SEMANTIC_KEYS = [
+  "canvas",
+  "surface",
+  "surface-raised",
+  "border",
+  "border-subtle",
+  "foreground",
+  "muted-foreground",
+  "brand",
+  "brand-foreground",
+  "brand-dark",
+  "accent",
+  "accent-foreground",
+  "danger",
+  "danger-foreground",
+  "warning",
+  "warning-foreground",
+];
+
 // The pairs we assert, by WCAG category. minRatio is the AA threshold.
 //   text (4.5:1, hard) — body/inline text legibility.
 //   ui   (3.0:1, soft) — borders / large text; reported, not gate-failing.
@@ -99,11 +122,11 @@ export function checkContrast(themes, primitives) {
 
   for (const theme of themes) {
     const color = theme.semantic?.color || {};
-    const resolve = (key) => resolveRef(color[key], flat);
+    const resolveKey = (key) => resolveRef(color[key], flat);
 
     const push = (fgKey, bgKey, min, category) => {
-      const fg = resolve(fgKey);
-      const bg = resolve(bgKey);
+      const fg = resolveKey(fgKey);
+      const bg = resolveKey(bgKey);
       const ratio = fg && bg ? contrastRatio(fg, bg) : null;
       results.push({
         theme: theme.name,
@@ -126,6 +149,19 @@ export function checkContrast(themes, primitives) {
   return { ok: failures.length === 0, results, failures, advisory };
 }
 
+// Assert each theme's semantic.color is exactly the 16-key contract.
+export function checkParity(themes) {
+  const violations = [];
+  for (const theme of themes) {
+    const keys = Object.keys(theme.semantic?.color || {});
+    const missing = SEMANTIC_KEYS.filter((k) => !keys.includes(k));
+    const extra = keys.filter((k) => !SEMANTIC_KEYS.includes(k));
+    if (missing.length || extra.length)
+      violations.push({ theme: theme.name, missing, extra });
+  }
+  return { ok: violations.length === 0, violations };
+}
+
 // ---------------------------------------------------------------------------
 function load(root) {
   const primitives = JSON.parse(readFileSync(join(root, "tokens/primitives.json"), "utf8"));
@@ -138,8 +174,10 @@ function load(root) {
   return { primitives, themes };
 }
 
-function fmtRatio(r) {
-  return r == null ? "n/a" : `${r.toFixed(2)}:1`;
+// Format a ratio for logs; an unresolved ref prints as "unresolved", not a
+// crash — a null ratio must not throw in the failure path.
+export function fmtRatio(r) {
+  return r == null ? "unresolved" : `${r.toFixed(2)}:1`;
 }
 
 function main() {

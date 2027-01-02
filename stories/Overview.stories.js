@@ -22,17 +22,17 @@ export const House = {
         <h3>Woodshed house style</h3>
         <p>One semantic surface, four themes. Body copy in muted-foreground over a surface card, a brand link inline, and a button row.</p>
         <div class="row">
-          <span class="btn btn-primary">Primary</span>
-          <span class="btn btn-accent">Accent</span>
-          <span class="btn btn-ghost">Ghost</span>
-          <span class="btn btn-danger">Delete</span>
+          <button type="button" class="btn btn-primary">Primary</button>
+          <button type="button" class="btn btn-accent">Accent</button>
+          <button type="button" class="btn btn-ghost">Ghost</button>
+          <button type="button" class="btn btn-danger">Delete</button>
         </div>
         <div class="mt callout callout-warning">⚠ Every color here is a --ds-color-* var — switch the Theme to re-theme the whole thing.</div>
       </div>
       <div class="card raised">
         <h3>Raised + danger</h3>
         <p>surface-raised background, a border, and the danger / danger-foreground pair for destructive actions.</p>
-        <div class="row"><span class="btn btn-danger">Delete</span><span class="btn btn-primary">Confirm</span></div>
+        <div class="row"><button type="button" class="btn btn-danger">Delete</button><button type="button" class="btn btn-primary">Confirm</button></div>
       </div>
     </div>`,
 };

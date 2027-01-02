@@ -47,6 +47,15 @@ export const Palette = {
 };
 
 export const Count = {
-  name: "Key count (should be 16)",
-  render: () => `<p class="sb-meta">${SEMANTIC.length} semantic color keys</p>`,
+  name: "Key count (contract = 16)",
+  render: () => {
+    const n = SEMANTIC.length;
+    const ok = n === 16;
+    // Mirrors the build-time parity gate (bin/contrast.mjs checkParity): the
+    // contract is exactly 16 semantic color keys. Renders a fail banner if not.
+    return (
+      `<p class="sb-meta">${n} semantic color keys — ` +
+      `${ok ? "PASS" : "FAIL"} (contract = 16)</p>`
+    );
+  },
 };

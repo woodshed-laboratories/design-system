@@ -11,9 +11,9 @@ export default {
     docs: {
       description:
         "The raw color ramps that feed the semantic layer. They are shared on `:root` " +
-        "(non-color-independent), so they are identical across themes — only the 16 semantic " +
-        "overrides change per `data-theme`. The final synthesized `on` ramp is the foreground " +
-        "tokens (on-100…on-900).",
+        "(color-independent), so they are identical across themes — only the 16 semantic " +
+        "overrides change per `data-theme`. The synthesized `on` ramp holds the foreground " +
+        "tokens (on-800 / on-900).",
     },
   },
 };
@@ -26,7 +26,7 @@ export const All = {
         const chips = r.steps
           .map(
             ([step, hex]) =>
-              `<span class="chip" style="background:${hex};" title="${r.name}-${step} ${hex}"></span>`
+              `<span class="chip" style="background:var(--ds-color-${r.name}-${step});" title="${r.name}-${step} ${hex}"></span>`
           )
           .join("");
         return `<div class="ramp"><span class="name">${r.name}</span><span class="strip">${chips}</span></div>`;

@@ -176,12 +176,12 @@ h2{
 .demo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .card{
   background:var(--ds-color-surface);border:1px solid var(--ds-color-border);
-  border-radius:12px;padding:20px;box-shadow:var(--ds-elevation-1);
+  border-radius:12px;padding:20px;box-shadow:var(--ds-elevation-sm);
 }
 .card.raised{background:var(--ds-color-surface-raised)}
 .card h3{margin:0 0 6px;font-size:16px}
 .card p{margin:0 0 14px;color:var(--ds-color-muted-foreground);font-size:13.5px;line-height:1.55}
-.btn{display:inline-block;padding:9px 16px;border-radius:8px;font-size:13.5px;font-weight:600;border:1px solid transparent}
+.btn{display:inline-block;padding:9px 16px;border-radius:8px;font-size:13.5px;font-weight:600;border:1px solid transparent;font-family:inherit;appearance:none;-webkit-appearance:none}
 .btn-primary{background:var(--ds-color-brand);color:var(--ds-color-brand-foreground)}
 .btn-accent{background:var(--ds-color-accent);color:var(--ds-color-accent-foreground)}
 .btn-ghost{background:var(--ds-color-surface-raised);color:var(--ds-color-foreground);border-color:var(--ds-color-border)}
@@ -210,11 +210,11 @@ h2{
   <div class="demo">
     <div class="card">
       <h3>Surface card</h3>
-      <p>Body copy in muted-foreground over a surface card, with a border and an elevation-1 shadow. A <span class="link">brand link</span> sits inline.</p>
+      <p>Body copy in muted-foreground over a surface card, with a border and an elevation-sm shadow. A <span class="link">brand link</span> sits inline.</p>
       <div class="row">
-        <span class="btn btn-primary">Primary</span>
-        <span class="btn btn-accent">Accent</span>
-        <span class="btn btn-ghost">Ghost</span>
+        <button type="button" class="btn btn-primary">Primary</button>
+        <button type="button" class="btn btn-accent">Accent</button>
+        <button type="button" class="btn btn-ghost">Ghost</button>
       </div>
       <div style="margin-top:14px" class="warn">⚠ Warning callout — border uses the warning token.</div>
     </div>
@@ -222,8 +222,8 @@ h2{
       <h3>Raised surface + danger</h3>
       <p>This card sits on surface-raised. The danger button carries the danger/danger-foreground pair for destructive actions.</p>
       <div class="row">
-        <span class="btn btn-danger">Delete</span>
-        <span class="btn btn-primary">Confirm</span>
+        <button type="button" class="btn btn-danger">Delete</button>
+        <button type="button" class="btn btn-primary">Confirm</button>
       </div>
     </div>
   </div>

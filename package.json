@@ -27,13 +27,16 @@
     "build": "node bin/build.mjs",
     "clean": "rm -rf dist",
     "contrast": "node bin/contrast.mjs --check",
-    "test": "node bin/contrast.mjs --check",
+    "test": "node --test bin/contrast.test.mjs && node bin/contrast.mjs --check",
     "prepublishOnly": "npm run build && npm run contrast",
+    "prestorybook": "npm run build",
+    "prebuild-storybook": "npm run build",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "evidence": "node bin/capture.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.19"
   },
   "devDependencies": {
     "@storybook/html-vite": "^11.1.2",
