@@ -19,7 +19,7 @@ Practical lessons from running a multi-consumer Radix-scales design system, tail
 - **Accessibility built in from day one:** keyboard navigation (Enter/Space/Escape/Arrow keys where relevant), always-visible focus rings (`focus-visible`), and `aria-label` on icon-only controls (`aria-hidden="true"` on decorative icons).
 
 ## 4. Packaging & exports hygiene
-- Keep `package.json` `exports` explicit per target (`./css/tokens.css`, `./tailwind/preset`, `./js/tokens`, and `./css/components.css` if shared CSS components graduate out of `stories/showcase.css`).
+- Keep `package.json` `exports` explicit per target (`./css/tokens.css`, `./tailwind/preset`, `./js/tokens`, `./js/tokens.native` for CSS-free RN/Node consumers, and `./css/components.css` if shared CSS components graduate out of `stories/showcase.css`).
 - Declare `"sideEffects": ["**/*.css"]` in `package.json` so consumer bundlers (Vite/Next/Qwik) never tree-shake token or component stylesheets.
 - Keep `dist/` reproducible via `npm run build` and run build + contrast/token tests in `prepublishOnly`.
 

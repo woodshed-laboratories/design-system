@@ -17,7 +17,12 @@
     "./tailwind/preset": "./dist/tailwind/preset.js",
     "./tailwind/preset.js": "./dist/tailwind/preset.js",
     "./js/tokens": "./dist/js/tokens.ts",
-    "./js/tokens.ts": "./dist/js/tokens.ts"
+    "./js/tokens.ts": "./dist/js/tokens.ts",
+    "./js/tokens.native": {
+      "types": "./dist/js/tokens.native.d.ts",
+      "default": "./dist/js/tokens.native.js"
+    },
+    "./js/tokens.native.js": "./dist/js/tokens.native.js"
   },
   "main": "./dist/js/tokens.ts",
   "sideEffects": [
@@ -27,7 +32,7 @@
     "build": "node bin/build.mjs",
     "clean": "rm -rf dist",
     "contrast": "node bin/contrast.mjs --check",
-    "test": "node --test bin/contrast.test.mjs && node bin/contrast.mjs --check",
+    "test": "node --test bin/contrast.test.mjs bin/native.test.mjs && node bin/contrast.mjs --check",
     "prepublishOnly": "npm run build && npm run contrast",
     "prestorybook": "npm run build",
     "prebuild-storybook": "npm run build",

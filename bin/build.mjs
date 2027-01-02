@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // @woodshed/ds token compiler.
 //
-// Compiles the semantic token source into the three distribution targets:
-//   css/tokens.css       : :root primitive vars + theme overrides + semantic aliases
-//   tailwind/preset.js   : a Tailwind config preset exposing ds-* utilities
-//   js/tokens.ts         : a typed token object for RN / non-CSS consumers
+// Compiles the semantic token source into the distribution targets:
+//   css/tokens.css          : :root primitive vars + theme overrides + semantic aliases
+//   tailwind/preset.js      : a Tailwind config preset exposing ds-* utilities
+//   js/tokens.ts            : a typed token object (CSS var refs) for bundler consumers
+//   js/tokens.native.js(.d.ts)
+//                            : CSS-free native tokens for React Native / Node —
+//                              resolved hex per theme + numeric spacing/radius/font
 //
 // Source of truth: tokens/primitives.json + tokens/themes/*.json.
 // Output is committed under dist/. Re-run with `npm run build` after editing tokens.
@@ -12,7 +15,8 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
-import { checkContrast, checkParity, fmtRatio } from "./contrast.mjs";
+import { checkContrast, checkParity, fmtRatio, SEMANTIC_KEYS } from "./contrast.mjs";
+import { buildFlatColor, resolveColorRef, toNumber, HEX6 } from "./resolve.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -181,8 +185,10 @@ function buildTs() {
   out.push("// Typed token object for non-CSS consumers (React Native / NativeWind).");
   out.push("export interface DsTheme {");
   for (const group of THEMED_GROUPS) {
-    const names = Object.keys(defaultTheme.semantic[group] || {});
-    out.push(`  ${group}: { ${names.join(": string; ")}: string; };`);
+    // Keys like `surface-raised` must be quoted to be valid TS.
+    const names = Object.keys(defaultTheme.semantic[group] || {})
+      .map((n) => `${JSON.stringify(n)}: string`);
+    out.push(names.length ? `  ${group}: { ${names.join("; ")}; };` : `  ${group}: {};`);
   }
   out.push("}");
   out.push("");
@@ -210,6 +216,134 @@ function buildTs() {
   out.push("}");
   out.push("");
   return out.join("\n") + "\n";
+}
+
+// ---------------------------------------------------------------------------
+// Native target (React Native / Node): CSS-free, fully resolved tokens.
+//
+// tokens.ts carries var(--ds-color-*) refs, which only a CSS/bundler runtime
+// can resolve. Native runtimes (Metro/Hermes, plain Node) need concrete
+// values, so this target bakes each theme's semantic.color refs down to raw
+// hex and emits spacing/radius/font scales as plain numbers (RN units).
+// ESM output: the package is "type": "module" and Metro transpiles ESM.
+// ---------------------------------------------------------------------------
+// Ref resolution / number coercion come from resolve.mjs — the SAME module
+// the contrast gate uses — so the gate and the shipped values can't drift.
+// The strict resolver throws (naming theme + key) on anything that is not a
+// resolved 6-digit hex; toNumber throws on non-numeric input. Neither can
+// silently emit a broken token into dist/.
+
+function buildNative() {
+  const flat = buildFlatColor(primitives);
+  // A primitive whose own value is not 6-digit hex (e.g. an rgba() or a stray
+  // var()) is a source bug: fail here, not in a consumer.
+  for (const [k, v] of Object.entries(flat)) {
+    if (!HEX6.test(String(v))) {
+      throw new Error(
+        `@woodshed/ds native build: primitive color '${k}' value ${JSON.stringify(v)} is not a 6-digit hex`
+      );
+    }
+  }
+  const themed = {};
+  for (const t of themes) {
+    const color = {};
+    for (const [key, ref] of Object.entries(t.semantic.color || {})) {
+      // Strict: anything that does not resolve to a 6-digit hex throws here,
+      // naming theme + key — an unresolved ref cannot reach dist/.
+      color[key] = resolveColorRef(ref, flat, `theme '${t.name}' color '${key}'`);
+    }
+    themed[t.name] = {
+      name: t.name,
+      displayName: t.displayName,
+      description: t.description,
+      color,
+    };
+  }
+
+  const numeric = (name, scale) => Object.fromEntries(
+    Object.entries(scale || {}).map(([k, v]) => [k, toNumber(v, name, k)])
+  );
+  // Font keys are whitelisted: a future `line-height-*` key must fail the
+  // build loudly, not land in fontFamilies with a unit string.
+  const FONT_FAMILIES = new Set(["sans", "mono", "serif"]);
+  const fontSize = {};
+  const fontWeight = {};
+  const fontFamilies = {};
+  for (const [k, v] of Object.entries(primitives.font || {})) {
+    if (k.startsWith("size-")) fontSize[k.slice(5)] = toNumber(v, "font", k);
+    else if (k.startsWith("weight-")) fontWeight[k.slice(7)] = toNumber(v, "font", k);
+    else if (FONT_FAMILIES.has(k)) {
+      if (typeof v !== "string") throw new Error(`@woodshed/ds native build: font family '${k}' must be a string`);
+      fontFamilies[k] = v;
+    } else {
+      throw new Error(
+        `@woodshed/ds native build: unknown font key '${k}' (expected sans|mono|serif, size-* or weight-*)`
+      );
+    }
+  }
+
+  // Ship only the scales a native runtime can actually use: color (resolved
+  // hex) and zindex (numbers). elevation (box-shadow) and motion (transition)
+  // are CSS-only with no RN equivalent, so they stay in the css/tailwind/ts
+  // targets instead of leaking unit/CSS strings into the native file.
+  const nativePrimitives = {
+    color: flat,
+    zindex: numeric("zindex", primitives.zindex),
+  };
+
+  const j = (v) => JSON.stringify(v, null, 2);
+  return `// @woodshed/ds — generated by bin/build.mjs. Do not edit by hand.
+// Native (CSS-free) tokens for React Native / Node: each theme's semantic
+// colors resolved to raw hex, plus spacing / radius / font as plain numbers
+// (RN units). No var() refs anywhere — safe for Metro, Hermes, and Node.
+export const defaultTheme = ${j(defaultTheme.name)};
+export const themes = ${j(themed)};
+export const primitiveTokens = ${j(nativePrimitives)};
+export const radius = ${j(numeric("radius", primitives.radius))};
+export const spacing = ${j(numeric("spacing", primitives.spacing))};
+export const fontSize = ${j(fontSize)};
+export const fontWeight = ${j(fontWeight)};
+export const fontFamilies = ${j(fontFamilies)};
+
+export function theme(name) {
+  const t = themes[name];
+  if (!t) throw new Error(\`@woodshed/ds: unknown theme '\${name}'\`);
+  return t;
+}
+`;
+}
+
+function buildNativeDts() {
+  const obj = (entries) => `{ ${entries.join("; ")} }`;
+  const str = (keys) => obj(keys.map((k) => `${JSON.stringify(k)}: string`));
+  const num = (keys) => obj(keys.map((k) => `${JSON.stringify(k)}: number`));
+  const themeNames = themes.map((t) => JSON.stringify(t.name)).join(" | ");
+  return `// @woodshed/ds — generated by bin/build.mjs. Do not edit by hand.
+// Types for dist/js/tokens.native.js (see that file for semantics).
+export type ThemeName = ${themeNames};
+export interface NativeTheme {
+  name: string;
+  displayName: string;
+  description?: string;
+  /** The 16 semantic color keys -> resolved 6-digit hex. */
+  color: ${str([...SEMANTIC_KEYS])};
+}
+export interface NativePrimitives {
+  /** Primitive color palette -> 6-digit hex (flat keys like \`green-600\`). */
+  color: ${str(Object.keys(buildFlatColor(primitives)))};
+  /** z-index scale -> numbers (elevation/motion are CSS-only, not shipped). */
+  zindex: ${num(Object.keys(primitives.zindex || {}))};
+}
+export declare const defaultTheme: ThemeName;
+export declare const themes: Record<ThemeName, NativeTheme>;
+export declare const primitiveTokens: NativePrimitives;
+export declare const radius: ${num(Object.keys(primitives.radius || {}))};
+export declare const spacing: ${num(Object.keys(primitives.spacing || {}))};
+export declare const fontSize: ${num(Object.entries(primitives.font || {}).filter(([k]) => k.startsWith("size-")).map(([k]) => k.slice(5)))};
+export declare const fontWeight: ${num(Object.entries(primitives.font || {}).filter(([k]) => k.startsWith("weight-")).map(([k]) => k.slice(7)))};
+export declare const fontFamilies: ${str(["sans", "mono", "serif"].filter((k) => k in (primitives.font || {})))};
+export declare function theme(name: ThemeName): NativeTheme;
+`;
 }
 
 // ---------------------------------------------------------------------------
@@ -255,7 +389,17 @@ console.log(
 );
 
 // (c) only once parity + contrast pass do we touch the filesystem.
-write("css/tokens.css", buildCss());
-write("tailwind/preset.js", buildTailwindPreset());
-write("js/tokens.ts", buildTs());
+// Compute ALL outputs first, then write: the strict native resolver / font
+// whitelist / toNumber throw DURING buildNative, so if the writes interleaved
+// with the build the consumer would get a half-updated dist/ (css + tailwind
+// + ts fresh, native missing). Build-then-write keeps "no partial dist" true
+// even for native-only failures.
+const outputs = [
+  ["css/tokens.css", buildCss()],
+  ["tailwind/preset.js", buildTailwindPreset()],
+  ["js/tokens.ts", buildTs()],
+  ["js/tokens.native.js", buildNative()],
+  ["js/tokens.native.d.ts", buildNativeDts()],
+];
+for (const [rel, content] of outputs) write(rel, content);
 console.log("done.");
