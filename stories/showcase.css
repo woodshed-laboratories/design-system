@@ -1,0 +1,158 @@
+/* @woodshed/ds — shared component + section styles for the Storybook stories.
+ *
+ * Extracted verbatim from bin/showcase.mjs's inline layout block so the
+ * screenshot pipeline and the live Storybook render the same components the same
+ * way. Every color is a --ds-color-* / --ds-elevation-* var, so a story re-themes
+ * the moment the Theme toolbar (or ?theme=) flips data-theme on <html>.
+ *
+ * Zero hardcoded VALUES (DESIGN_PRINCIPLES §1): every padding / gap / margin /
+ * border-radius / font-size / font-weight below is a --ds-spacing-* / --ds-radius-*
+ * / --ds-font-size-* / --ds-font-weight-* token var, so the layout rides the
+ * published scale and can't drift from it.
+ *
+ * Two documented exceptions (see §1 "Fixed dimensions & line widths"):
+ *   1. line widths (border / box-shadow / outline widths) have no token yet —
+ *      the scale is color + spacing + radius + type only, so a 1–4px hairline
+ *      stays literal.
+ *   2. fixed element dimensions that are not part of the spacing rhythm — the
+ *      96px ramp label column and the swatch/strip heights — stay literal, same
+ *      reasoning: there is no token to reference and snapping would distort the
+ *      fixed-size element.
+ * unitless ratios (line-height, letter-spacing) and flex/grid tracks are not
+ * "values" in the token sense and are left as-is.
+ */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--ds-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* section headings */
+.sb-meta {
+  font-size: var(--ds-font-size-xs);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ds-color-muted-foreground);
+  margin: 0 0 var(--ds-spacing-sm);
+}
+h2 {
+  font-size: var(--ds-font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  color: var(--ds-color-muted-foreground);
+  margin: var(--ds-spacing-lg) 0 var(--ds-spacing-sm);
+  border-bottom: 1px solid var(--ds-color-border-subtle); /* line width: literal */
+  padding-bottom: var(--ds-spacing-xs);
+}
+
+/* semantic palette grid */
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--ds-spacing-md); }
+.cell { display: flex; flex-direction: column; gap: var(--ds-spacing-xs); }
+.sw { height: 52px; border-radius: var(--ds-radius-sm); border: 1px solid var(--ds-color-border-subtle); } /* 52px swatch height: fixed dim, literal */
+.cap { display: flex; justify-content: space-between; font-size: var(--ds-font-size-xs); color: var(--ds-color-muted-foreground); }
+.cap .k { font-weight: var(--ds-font-weight-semibold); color: var(--ds-color-foreground); }
+
+/* cards */
+.card {
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-border); /* line width: literal */
+  border-radius: var(--ds-radius-md);
+  padding: var(--ds-spacing-lg);
+  box-shadow: var(--ds-elevation-sm);
+}
+.card.raised { background: var(--ds-color-surface-raised); }
+.card h3 { margin: 0 0 var(--ds-spacing-xs); font-size: var(--ds-font-size-md); }
+.card p { margin: 0 0 var(--ds-spacing-md); color: var(--ds-color-muted-foreground); font-size: var(--ds-font-size-sm); line-height: 1.55; }
+
+/* buttons */
+.btn {
+  display: inline-block;
+  /* UA reset (DESIGN_PRINCIPLES §3, native-platform primitives): a native <button>
+     carries its own font, appearance and line-height; inherit so the control
+     renders like the surrounding type instead of the UA default. */
+  font-family: inherit;
+  line-height: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  padding: var(--ds-spacing-xs) var(--ds-spacing-md);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-semibold);
+  border: 1px solid transparent; /* line width: literal */
+  cursor: pointer;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--ds-color-foreground); /* line width: literal */
+  outline-offset: 2px;
+}
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary { background: var(--ds-color-brand); color: var(--ds-color-brand-foreground); }
+.btn-accent { background: var(--ds-color-accent); color: var(--ds-color-accent-foreground); }
+.btn-ghost { background: var(--ds-color-surface-raised); color: var(--ds-color-foreground); border-color: var(--ds-color-border); }
+.btn-danger { background: var(--ds-color-danger); color: var(--ds-color-danger-foreground); }
+
+/* link */
+.link { color: var(--ds-color-brand); font-weight: var(--ds-font-weight-semibold); text-decoration: underline; text-underline-offset: 3px; }
+
+/* callouts */
+.callout {
+  border-radius: var(--ds-radius-sm);
+  padding: var(--ds-spacing-xs) var(--ds-spacing-md);
+  font-size: var(--ds-font-size-sm);
+  color: var(--ds-color-foreground);
+  background: var(--ds-color-surface-raised);
+}
+.callout-warning { border: 1px solid var(--ds-color-warning); } /* line width: literal */
+.callout-danger { border: 1px solid var(--ds-color-danger); }
+
+/* layout helpers */
+.row { display: flex; gap: var(--ds-spacing-sm); align-items: center; flex-wrap: wrap; }
+.demo { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-spacing-md); }
+.stack { display: flex; flex-direction: column; gap: var(--ds-spacing-sm); }
+.mt { margin-top: var(--ds-spacing-md); }
+
+/* color ramps */
+.ramps { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--ds-spacing-sm) var(--ds-spacing-xl); }
+.ramp { display: flex; align-items: center; gap: var(--ds-spacing-sm); }
+.ramp .name { width: 96px; flex: none; font-size: var(--ds-font-size-xs); color: var(--ds-color-muted-foreground); } /* 96px label column: fixed dim, literal */
+.ramp .strip { display: flex; height: 26px; border-radius: var(--ds-radius-xs); overflow: hidden; border: 1px solid var(--ds-color-border-subtle); flex: 1; } /* 26px strip height: fixed dim, literal */
+.ramp .chip { flex: 1; }
+
+/* contract / key-count banner (Count story, §5 edge state) — FAIL styled */
+.contract { display: flex; flex-direction: column; gap: var(--ds-spacing-sm); }
+.contract-banner {
+  padding: var(--ds-spacing-xs) var(--ds-spacing-md);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-font-size-sm);
+  font-weight: var(--ds-font-weight-semibold);
+}
+.contract-banner.ok {
+  background: var(--ds-color-surface-raised);
+  color: var(--ds-color-foreground);
+  border: 1px solid var(--ds-color-border);
+}
+.contract-banner.fail {
+  background: var(--ds-color-danger);
+  color: var(--ds-color-danger-foreground);
+  border: 1px solid var(--ds-color-danger);
+}
+.contract-table { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--ds-spacing-sm); }
+.contract-row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--ds-spacing-xs) var(--ds-spacing-sm);
+  background: var(--ds-color-surface);
+  border: 1px solid var(--ds-color-border-subtle);
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-font-size-xs);
+}
+.contract-row .k { font-weight: var(--ds-font-weight-semibold); color: var(--ds-color-foreground); }
+.contract-row .v { color: var(--ds-color-muted-foreground); }
+.contract-row.fail,
+.contract-row.fail .k,
+.contract-row.fail .v {
+  background: var(--ds-color-danger);
+  color: var(--ds-color-danger-foreground);
+  border-color: var(--ds-color-danger);
+}

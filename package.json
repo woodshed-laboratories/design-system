@@ -20,12 +20,27 @@
     "./js/tokens.ts": "./dist/js/tokens.ts"
   },
   "main": "./dist/js/tokens.ts",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
     "build": "node bin/build.mjs",
     "clean": "rm -rf dist",
-    "prepublishOnly": "npm run build"
+    "contrast": "node bin/contrast.mjs --check",
+    "test": "node --test bin/contrast.test.mjs && node bin/contrast.mjs --check",
+    "prepublishOnly": "npm run build && npm run contrast",
+    "prestorybook": "npm run build",
+    "prebuild-storybook": "npm run build",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "evidence": "node bin/capture.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.19"
+  },
+  "devDependencies": {
+    "@storybook/html-vite": "^11.1.2",
+    "storybook": "^11.1.2",
+    "vite": "^8.4.6"
   }
 }

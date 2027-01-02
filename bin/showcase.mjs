@@ -16,6 +16,13 @@
  *   - the fixture shows concrete hex for each semantic key (resolved from
  *     primitives) so the screenshot is a real value reference, not just a name
  *
+ * SCOPE NOTE (DESIGN_PRINCIPLES §1 "Zero hardcoded values"): this is the LEGACY
+ * pre-Storybook screenshot script. It is intentionally OUT OF SCOPE for the
+ * zero-hardcode cleanup — it inlines its own ad-hoc layout CSS with a few literal
+ * px values and no :focus-visible ring (a fixture, not a shipped component). The
+ * live, token-clean component surface now lives in stories/showcase.css (consumed
+ * by Storybook + bin/capture.mjs for the committed evidence PNGs).
+ *
  * Usage:  node bin/showcase.mjs [--out DIR] [--chrome PATH] [--no-shot]
  *   --no-shot  emit HTML fixtures only (skip the Chrome capture)
  * Chrome:  defaults to /Applications/Google Chrome.app/.../Google Chrome on
@@ -75,19 +82,31 @@ for (const [k, v] of Object.entries(prim.color || {})) {
   if (typeof v === "string") flat[k] = v;
   else for (const [s, h] of Object.entries(v)) flat[`${k}-${s}`] = h;
 }
-// the raw ramps we render as strips: object ramps in source order, plus a
-// synthesized "on" ramp from the top-level on-* foreground tokens.
-const ramps = [
-  ...Object.entries(prim.color || {})
-    .filter(([, v]) => v && typeof v === "object")
-    .map(([name, steps]) => ({ name, steps: Object.entries(steps) })),
-  {
-    name: "on",
-    steps: Object.entries(prim.color || {})
-      .filter(([k]) => /^on-\d+$/.test(k))
-      .map(([k, v]) => [k.slice("on-".length), v]),
-  },
-];
+// primitives.json's color map is FLAT ("foreground-400" → hex), not object ramps,
+// so group by the prefix before the first "-" (green-50, rust-500, on-900 → the
+// "on" ramp). Within a ramp, steps sort by numeric suffix; non-numeric suffixes
+// (e.g. amber-bg) sort last. Same logic as stories/_lib.js groupRamps.
+function groupRamps(color) {
+  const byPrefix = new Map();
+  for (const [key, hex] of Object.entries(color || {})) {
+    const at = key.indexOf("-");
+    const prefix = at === -1 ? key : key.slice(0, at);
+    const suffix = at === -1 ? "" : key.slice(at + 1);
+    if (!byPrefix.has(prefix)) byPrefix.set(prefix, []);
+    byPrefix.get(prefix).push([suffix, hex]);
+  }
+  const bySuffix = (a, b) => {
+    const na = Number(a[0]);
+    const nb = Number(b[0]);
+    if (Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
+    return String(a[0]).localeCompare(String(b[0]));
+  };
+  return [...byPrefix.entries()].map(([name, steps]) => ({
+    name,
+    steps: [...steps].sort(bySuffix),
+  }));
+}
+const ramps = groupRamps(prim.color);
 
 // the fixed 16-key semantic color surface (order = build.mjs's defaultTheme
 // semantic.color order). primitives.json has no semantic block — the key set lives
@@ -164,12 +183,12 @@ h2{
 .demo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .card{
   background:var(--ds-color-surface);border:1px solid var(--ds-color-border);
-  border-radius:12px;padding:20px;box-shadow:var(--ds-elevation-1);
+  border-radius:12px;padding:20px;box-shadow:var(--ds-elevation-sm);
 }
 .card.raised{background:var(--ds-color-surface-raised)}
 .card h3{margin:0 0 6px;font-size:16px}
 .card p{margin:0 0 14px;color:var(--ds-color-muted-foreground);font-size:13.5px;line-height:1.55}
-.btn{display:inline-block;padding:9px 16px;border-radius:8px;font-size:13.5px;font-weight:600;border:1px solid transparent}
+.btn{display:inline-block;padding:9px 16px;border-radius:8px;font-size:13.5px;font-weight:600;border:1px solid transparent;font-family:inherit;appearance:none;-webkit-appearance:none}
 .btn-primary{background:var(--ds-color-brand);color:var(--ds-color-brand-foreground)}
 .btn-accent{background:var(--ds-color-accent);color:var(--ds-color-accent-foreground)}
 .btn-ghost{background:var(--ds-color-surface-raised);color:var(--ds-color-foreground);border-color:var(--ds-color-border)}
@@ -198,11 +217,11 @@ h2{
   <div class="demo">
     <div class="card">
       <h3>Surface card</h3>
-      <p>Body copy in muted-foreground over a surface card, with a border and an elevation-1 shadow. A <span class="link">brand link</span> sits inline.</p>
+      <p>Body copy in muted-foreground over a surface card, with a border and an elevation-sm shadow. A <span class="link">brand link</span> sits inline.</p>
       <div class="row">
-        <span class="btn btn-primary">Primary</span>
-        <span class="btn btn-accent">Accent</span>
-        <span class="btn btn-ghost">Ghost</span>
+        <button type="button" class="btn btn-primary">Primary</button>
+        <button type="button" class="btn btn-accent">Accent</button>
+        <button type="button" class="btn btn-ghost">Ghost</button>
       </div>
       <div style="margin-top:14px" class="warn">⚠ Warning callout — border uses the warning token.</div>
     </div>
@@ -210,8 +229,8 @@ h2{
       <h3>Raised surface + danger</h3>
       <p>This card sits on surface-raised. The danger button carries the danger/danger-foreground pair for destructive actions.</p>
       <div class="row">
-        <span class="btn btn-danger">Delete</span>
-        <span class="btn btn-primary">Confirm</span>
+        <button type="button" class="btn btn-danger">Delete</button>
+        <button type="button" class="btn btn-primary">Confirm</button>
       </div>
     </div>
   </div>

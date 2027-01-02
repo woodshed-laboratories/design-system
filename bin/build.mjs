@@ -12,11 +12,14 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
+import { checkContrast, checkParity, fmtRatio } from "./contrast.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const outDir = join(root, "dist");
-mkdirSync(outDir, { recursive: true });
+// Note: dist/ is created lazily by write() right before each file, AFTER the
+// parity + contrast gates below — so a broken token never leaves an empty/partial
+// dist/ on disk.
 
 function loadJSON(rel) {
   return JSON.parse(readFileSync(join(root, rel), "utf8"));
@@ -218,6 +221,40 @@ function write(rel, content) {
 }
 
 console.log(`@woodshed/ds build — ${themes.length} theme(s), default=${defaultTheme.name}`);
+
+// (a) parity gate BEFORE writing: every theme must define exactly the 16-key
+// semantic color contract (DESIGN_PRINCIPLES §1) — a missing or stray key is a
+// structural bug, caught here and at prepublish, not in a consumer.
+const parity = checkParity(themes);
+if (!parity.ok) {
+  console.error(`\nparity: ${parity.violations.length} theme(s) deviate from the 16-key contract:`);
+  for (const v of parity.violations)
+    console.error(
+      `  ${v.theme}: missing [${v.missing.join(", ") || "–"}] extra [${v.extra.join(", ") || "–"}]`
+    );
+  process.exit(1);
+}
+
+// (b) WCAG AA contrast gate BEFORE writing dist (DESIGN_PRINCIPLES §1.2 / §4):
+// a broken token can't reach the filesystem, so a bad pair is caught here and at
+// prepublish — not at runtime. UI/border pairs are advisory (hairline borders
+// are decorative), so they warn but do not fail the build.
+const contrast = checkContrast(themes, primitives);
+if (contrast.failures.length) {
+  console.error(`\ncontrast: ${contrast.failures.length} AA text-legibility breach(es):`);
+  for (const f of contrast.failures)
+    console.error(
+      `  FAIL ${f.theme}: ${f.fg} on ${f.bg} = ${fmtRatio(f.ratio)} (min ${f.min}:1)`
+    );
+  if (contrast.advisory.length)
+    console.error(`  (${contrast.advisory.length} advisory UI/border warning(s) — not gate-failing)`);
+  process.exit(1);
+}
+console.log(
+  `  contrast: ${contrast.results.length} pairs checked · ${contrast.failures.length} text breach(es) · ${contrast.advisory.length} advisory`
+);
+
+// (c) only once parity + contrast pass do we touch the filesystem.
 write("css/tokens.css", buildCss());
 write("tailwind/preset.js", buildTailwindPreset());
 write("js/tokens.ts", buildTs());
